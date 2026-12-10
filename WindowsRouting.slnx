@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".github/workflows/ci.yml" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="WindowsRouting.ProjectReference.props" />
+  </Folder>
+  <Project Path="WindowsRouting/WindowsRouting.csproj" />
+  <Project Path="WindowsRouting.SourceGenerators/WindowsRouting.SourceGenerators.csproj" />
+  <Project Path="WindowsRouting.Tests/WindowsRouting.Tests.csproj" />
+  <Project Path="WindowsRouting.IntegrationTests/WindowsRouting.IntegrationTests.csproj" />
+</Solution>

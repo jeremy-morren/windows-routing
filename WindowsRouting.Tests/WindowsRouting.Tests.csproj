@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Shouldly" />
+        <PackageReference Include="Verify.SourceGenerators" />
+        <PackageReference Include="Verify.Xunit" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+        <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+
+        <!-- Referenced by the generator test inputs -->
+        <PackageReference Include="StronglyTypedId" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- An ordinary reference: the tests drive the generators directly, and reach their internals -->
+        <ProjectReference Include="../WindowsRouting.SourceGenerators/WindowsRouting.SourceGenerators.csproj" />
+        <ProjectReference Include="../WindowsRouting/WindowsRouting.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Generator inputs: compiled by the tests, not into the test assembly -->
+        <Compile Remove="TestInputs/**" />
+        <None Include="TestInputs/**" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+</Project>

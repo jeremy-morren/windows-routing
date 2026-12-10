@@ -4,8 +4,14 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 
-#Build artifacts
-**[Aa]rtifacts/
+# IDE state
+.vs/
+.idea/
+*.user
+*.DotSettings.user
 
-#Generator tests
-**received.cs
+# Build artifacts
+**/[Aa]rtifacts/
+
+# Verify snapshot failures
+*.received.*

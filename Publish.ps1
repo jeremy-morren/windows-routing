@@ -3,7 +3,8 @@ $artifacts = Join-Path $PSScriptRoot "Artifacts"
 function Get-Version()
 {
     #Note: Packages sort lexically
-    $last = Get-ChildItem (Join-Path $artifacts "ReactiveInjection.SourceGenerators.*.nupkg") `
+    $last = Get-ChildItem (Join-Path $artifacts "WindowsRouting.*.nupkg") `
+        | Where-Object { $_.Name -notlike "*.snupkg" } `
         | Sort-Object -Property Name -Descending `
         | Select-Object -First 1
 
@@ -12,21 +13,21 @@ function Get-Version()
         return
     }
 
-    $fileName = $last.Name
-    $v = [Version]::New($fileName.Substring("ReactiveInjection.SourceGenerators.".Length, "0.0.0".Length))
+    $fileName = $last.BaseName
+    $v = [Version]::New($fileName.Substring("WindowsRouting.".Length))
     [Version]::New($v.Major, $v.Minor, $v.Build + 1)
 }
 
 $version = (Get-Version).ToString()
 
-Write-Host "Packing ReactiveInjection ${version}" -ForegroundColor Cyan
+Write-Host "Packing WindowsRouting ${version}" -ForegroundColor Cyan
 
-@("ReactiveInjection", "ReactiveInjection.SourceGenerators") | ForEach-Object {
-    dotnet pack (Join-Path $PSScriptRoot "${_}/${_}.csproj") `
-        -c Release "-p:Version=${version}" `
-        -o $artifacts
+# One package: the library in lib/, the generator in analyzers/dotnet/cs
+dotnet pack (Join-Path $PSScriptRoot "WindowsRouting/WindowsRouting.csproj") `
+    -c Release "-p:Version=${version}" `
+    -o $artifacts
+if ($LASTEXITCODE -ne 0) { throw "dotnet pack failed" }
 
-    Copy-Item -Path (Join-Path $artifacts "${_}.${version}.nupkg") -Destination (Join-Path $artifacts "${_}.${version}.zip")
-}
+Copy-Item -Path (Join-Path $artifacts "WindowsRouting.${version}.nupkg") -Destination (Join-Path $artifacts "WindowsRouting.${version}.zip")
 
 $version #Return version

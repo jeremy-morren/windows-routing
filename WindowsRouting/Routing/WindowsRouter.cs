@@ -1,0 +1,225 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.Web;
+using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace WindowsRouting;
+
+/// <summary>
+/// Creates view models from paths, using the routes of the given contexts
+/// </summary>
+/// <remarks>
+/// There is no discovery: only the routes of the contexts passed to the constructor are used.
+/// When several routes match a path, the most specific wins (see <see cref="RouteSegmentKind"/>);
+/// if two are equally specific, the path is ambiguous and no view model is created.
+/// </remarks>
+[PublicAPI]
+public sealed class WindowsRouter
+{
+    private readonly ILogger _logger;
+    private readonly IWindowsRoute[] _routes;
+
+    /// <summary>
+    /// Creates a router over the routes of <paramref name="contexts"/>
+    /// </summary>
+    public WindowsRouter(params IWindowsRoutingContext[] contexts)
+        : this(null, contexts)
+    {
+    }
+
+    /// <summary>
+    /// Creates a router over the routes of <paramref name="contexts"/>
+    /// </summary>
+    public WindowsRouter(ILogger<WindowsRouter>? logger, params IWindowsRoutingContext[] contexts)
+    {
+        if (contexts == null) throw new ArgumentNullException(nameof(contexts));
+
+        var types = new HashSet<Type>();
+        foreach (var context in contexts)
+        {
+            if (context == null)
+                throw new ArgumentException("Routing context cannot be null", nameof(contexts));
+            if (!types.Add(context.GetType()))
+                throw new ArgumentException($"Routing context '{context.GetType()}' was passed more than once", nameof(contexts));
+        }
+
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+        _routes = contexts.SelectMany(c => c.Routes).ToArray();
+    }
+
+    /// <summary>
+    /// All routes, from every context
+    /// </summary>
+    public IReadOnlyList<IWindowsRoute> Routes => _routes;
+
+    /// <summary>
+    /// Finds the route for a path, or <c>null</c> (logged) if no single route matches it
+    /// </summary>
+    public IWindowsRoute? Match(string path) => Match(path, LogLevel.Information, out _, out _);
+
+    /// <summary>
+    /// Gets the view model type for a path, or <c>null</c> (logged) if no single route matches it
+    /// </summary>
+    public Type? GetViewModelType(string path) => Match(path)?.ViewModelType;
+
+    /// <summary>
+    /// Creates the view model for a path, returning <c>null</c> (logged) if no single route matches it
+    /// </summary>
+    /// <param name="path">The path to route, e.g. <c>Colours/5?tab=2</c></param>
+    /// <param name="services">Resolves <see cref="FromServicesAttribute"/> parameters</param>
+    /// <param name="cancellationToken">Passed to <see cref="CancellationToken"/> parameters</param>
+    public Task<RoutedViewModel?> CreateViewModel(string path, IServiceProvider services, CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Empty, cancellationToken);
+
+    /// <summary>
+    /// Creates the view model for a path, returning <c>null</c> (logged) if no single route matches it
+    /// </summary>
+    /// <param name="path">The path to route, e.g. <c>Colours/5?tab=2</c></param>
+    /// <param name="services">Resolves <see cref="FromServicesAttribute"/> parameters</param>
+    /// <param name="arg1">Bound to the <see cref="FromParametersAttribute"/> parameter of type exactly <typeparamref name="T1"/></param>
+    /// <param name="cancellationToken">Passed to <see cref="CancellationToken"/> parameters</param>
+    public Task<RoutedViewModel?> CreateViewModel<T1>(string path, IServiceProvider services,
+        T1 arg1,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3, T4>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3, T4 arg4,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3, arg4), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3, T4, T5>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3, arg4, arg5), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3, T4, T5, T6>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3, arg4, arg5, arg6), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3, T4, T5, T6, T7>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3, arg4, arg5, arg6, arg7), cancellationToken);
+
+    /// <inheritdoc cref="CreateViewModel{T1}"/>
+    public Task<RoutedViewModel?> CreateViewModel<T1, T2, T3, T4, T5, T6, T7, T8>(string path, IServiceProvider services,
+        T1 arg1, T2 arg2, T3 arg3, T4 arg4, T5 arg5, T6 arg6, T7 arg7, T8 arg8,
+        CancellationToken cancellationToken) =>
+        Create(path, services, RouteArguments.Create(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8), cancellationToken);
+
+    private async Task<RoutedViewModel?> Create(string path,
+        IServiceProvider services,
+        RouteArguments arguments,
+        CancellationToken cancellationToken)
+    {
+        if (services == null) throw new ArgumentNullException(nameof(services));
+
+        //Debug level: the match is usually logged already, by GetViewModelType
+        var route = Match(path, LogLevel.Debug, out var segments, out var query);
+        if (route == null)
+            return null; //Error already logged
+
+        var start = Stopwatch.GetTimestamp();
+        var invocation = new RouteInvocation(route, path, segments, query, services, arguments, cancellationToken);
+        var viewModel = await route.CreateViewModel(invocation).ConfigureAwait(false);
+        var elapsed = GetElapsed(start);
+
+        _logger.LogInformation("Created view model. Path: {Path}. Elapsed: {Elapsed:#,0.##}ms. Type: {ViewModelType}",
+            path, elapsed.TotalMilliseconds, viewModel.GetType());
+        return new RoutedViewModel(viewModel, path, route, elapsed);
+    }
+
+    private IWindowsRoute? Match(string path, LogLevel level, out string[] segments, out NameValueCollection query)
+    {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+
+        if (!Uri.TryCreate(path, UriKind.Relative, out _))
+            throw new ArgumentOutOfRangeException(nameof(path), path, "Path is not a valid relative URI");
+
+        ParsePath(path, out segments, out query);
+
+        var matches = new List<IWindowsRoute>();
+        foreach (var route in _routes)
+        {
+            if (route.Matches(segments))
+                matches.Add(route);
+        }
+
+        switch (matches.Count)
+        {
+            case 0:
+                _logger.LogError("No route found for path {Path}", path);
+                return null;
+            case 1:
+                _logger.Log(level, "Matched path {Path} to route {Route}", path, matches[0]);
+                return matches[0];
+        }
+
+        //Several routes match: the most specific wins
+        matches.Sort(CompareSpecificity);
+        if (CompareSpecificity(matches[0], matches[1]) == 0)
+        {
+            var ambiguous = matches.TakeWhile(m => CompareSpecificity(matches[0], m) == 0).ToList();
+            _logger.LogError("Path {Path} is ambiguous between {Count} routes: {Routes}",
+                path, ambiguous.Count, ambiguous.Select(r => r.ToString()).ToList());
+            return null;
+        }
+
+        _logger.Log(level, "Matched path {Path} to route {Route} (most specific of {Count})",
+            path, matches[0], matches.Count);
+        return matches[0];
+    }
+
+    /// <summary>
+    /// Orders routes most specific first: by the first segment where their kinds differ
+    /// </summary>
+    internal static int CompareSpecificity(IWindowsRoute x, IWindowsRoute y)
+    {
+        var length = Math.Min(x.Segments.Count, y.Segments.Count);
+        for (var i = 0; i < length; i++)
+        {
+            var c = x.Segments[i].CompareTo(y.Segments[i]);
+            if (c != 0) return c;
+        }
+        return 0;
+    }
+
+    private static TimeSpan GetElapsed(long start)
+    {
+        var stop = Stopwatch.GetTimestamp();
+        var seconds = (stop - start) / (double)Stopwatch.Frequency;
+        return TimeSpan.FromSeconds(seconds);
+    }
+
+    internal static void ParsePath(string path, out string[] segments, out NameValueCollection query)
+    {
+        var uri = new Uri(new Uri("http://localhost"), path);
+        var absolute = uri.AbsolutePath;
+        if (absolute.Length > 1 && absolute.EndsWith("/"))
+            absolute = absolute.Substring(0, absolute.Length - 1); //Remove trailing slash
+        segments = absolute.Substring(1).Split('/');
+        for (var i = 0; i < segments.Length; i++)
+            segments[i] = HttpUtility.UrlDecode(segments[i]);
+        query = HttpUtility.ParseQueryString(uri.Query);
+    }
+}

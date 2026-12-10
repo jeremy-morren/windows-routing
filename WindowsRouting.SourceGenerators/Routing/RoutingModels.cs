@@ -1,0 +1,127 @@
+using WindowsRouting.SourceGenerators.Diagnostics;
+using WindowsRouting.SourceGenerators.Framework;
+
+// Pipeline models: every type here has value equality and holds no symbols, syntax or compilations,
+// so unchanged inputs are cached between compilations (i.e. keystrokes).
+
+namespace WindowsRouting.SourceGenerators.Routing;
+
+/// <summary>
+/// The routes declared by one constructor or static method (one per attribute)
+/// </summary>
+internal sealed record RouteMemberResult(
+    LocationInfo? Location,
+    EquatableArray<RouteEntry> Routes,
+    EquatableArray<DiagnosticInfo> Diagnostics);
+
+/// <summary>
+/// A route, and where it is declared (for ordering, and reporting duplicates)
+/// </summary>
+internal sealed record RouteEntry(RouteModel Route, LocationInfo? Location);
+
+/// <summary>
+/// A class marked with <c>[WindowsRoutingContext]</c>
+/// </summary>
+internal sealed record ContextResult(
+    string DisplayName,
+    LocationInfo? Location,
+    ContextModel? Model,
+    EquatableArray<DiagnosticInfo> Diagnostics);
+
+internal sealed record ContextModel(string? Namespace, string Name, string FullName);
+
+/// <summary>
+/// A project's routes and contexts, combined and checked
+/// </summary>
+internal sealed record RoutingModel(RoutingSourceModel? Source, EquatableArray<DiagnosticInfo> Diagnostics);
+
+/// <summary>
+/// Everything needed to write a project's routing context. Holds no locations: edits that only move
+/// declarations (e.g. typing in a method body above a route) leave it unchanged, so the source is not rewritten.
+/// </summary>
+internal sealed record RoutingSourceModel(ContextModel Context, EquatableArray<RouteModel> Routes);
+
+internal sealed record RouteModel(
+    string Template,
+    string MemberDisplay,
+    string ViewModelType,
+    RouteMemberKind Kind,
+    string MemberName,
+    EquatableArray<string> MemberParameterTypes,
+    EquatableArray<string> ArgumentTypes,
+    EquatableArray<SegmentModel> Segments,
+    EquatableArray<ArgumentModel> Arguments)
+{
+    /// <summary>
+    /// Keys identifying the paths the route matches: two routes sharing a key collide.
+    /// A route whose last segment is optional matches with and without it, so has two keys.
+    /// </summary>
+    public IEnumerable<string> GetMatchKeys()
+    {
+        yield return GetMatchKey(Segments.Count);
+        if (Segments.Count > 0 && Segments[Segments.Count - 1].Optional)
+            yield return GetMatchKey(Segments.Count - 1);
+    }
+
+    private string GetMatchKey(int length) =>
+        string.Join("/", Segments.Take(length).Select(s => s.MatchKey));
+}
+
+internal enum RouteMemberKind
+{
+    Constructor,
+    Method,
+    AsyncMethod,
+}
+
+internal enum SegmentKind
+{
+    Literal,
+
+    /// <summary>
+    /// A parameter bound to a string, which needs no parsing
+    /// </summary>
+    String,
+
+    /// <summary>
+    /// A parameter parsed with <c>T.TryParse(string, out T)</c>
+    /// </summary>
+    Primitive,
+
+    /// <summary>
+    /// A parameter parsed with <c>IParsable&lt;T&gt;</c>, using the invariant culture
+    /// </summary>
+    Parsable,
+}
+
+/// <param name="Value">The literal text, or the parameter name</param>
+/// <param name="Kind">The segment kind</param>
+/// <param name="ParseType">The type parsed from the segment (the underlying type, for nullable value types)</param>
+/// <param name="Optional">Whether the segment is an optional parameter (always the last)</param>
+internal sealed record SegmentModel(string Value, SegmentKind Kind, string? ParseType, bool Optional)
+{
+    /// <summary>
+    /// Literals match case-insensitively; parameters by type, so <c>{id}</c> as an <c>int</c> and <c>{name}</c> as a <c>string</c> differ
+    /// </summary>
+    public string MatchKey => Kind switch
+    {
+        SegmentKind.Literal => $"L:{Value.ToUpperInvariant()}",
+        SegmentKind.String => "P:string",
+        _ => $"P:{ParseType}"
+    };
+}
+
+internal enum ArgumentKind
+{
+    CancellationToken,
+    Service,
+    Parameter,
+    Query,
+    Segment,
+}
+
+/// <param name="Kind">Where the argument comes from</param>
+/// <param name="Type">The member parameter type</param>
+/// <param name="Name">The parameter name, or the query string key</param>
+/// <param name="SegmentIndex">The route segment, for <see cref="ArgumentKind.Segment"/></param>
+internal sealed record ArgumentModel(ArgumentKind Kind, string Type, string Name, int SegmentIndex = -1);
