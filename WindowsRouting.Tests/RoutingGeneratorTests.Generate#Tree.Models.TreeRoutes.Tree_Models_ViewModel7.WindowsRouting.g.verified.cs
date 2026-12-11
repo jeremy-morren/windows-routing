@@ -33,7 +33,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => s.Length == 2 && string.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
                 static i => global::System.Threading.Tasks.Task.FromResult<object>(new global::Tree.Models.ViewModel7(int.Parse(i.Segments[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture), i.GetQuery("name"), i.GetRequiredService<global::Tree.Models.Service>(), i.GetArgument<global::System.Runtime.Serialization.ISerializable>("owner")))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
@@ -42,7 +42,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },
-                static s => s.Length == 3 && string.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && string.Equals(s[2], "Details", global::System.StringComparison.OrdinalIgnoreCase),
+                static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && global::System.MemoryExtensions.Equals(s[2], "Details", global::System.StringComparison.OrdinalIgnoreCase),
                 static i => global::System.Threading.Tasks.Task.FromResult<object>(new global::Tree.Models.ViewModel7(int.Parse(i.Segments[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture), i.GetQuery("name"), i.GetRequiredService<global::Tree.Models.Service>(), i.GetArgument<global::System.Runtime.Serialization.ISerializable>("owner")))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
@@ -51,7 +51,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },
-                static s => s.Length == 3 && string.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && global::WindowsRouting.RouteConstraints.Range(s[1], 1, 100) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && string.Equals(s[2], "Edit", global::System.StringComparison.OrdinalIgnoreCase),
+                static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && global::WindowsRouting.RouteConstraints.Range(s[1], 1, 100) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && global::System.MemoryExtensions.Equals(s[2], "Edit", global::System.StringComparison.OrdinalIgnoreCase),
                 static i => global::System.Threading.Tasks.Task.FromResult<object>(new global::Tree.Models.ViewModel7(int.Parse(i.Segments[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture), i.GetQuery("name"), i.GetRequiredService<global::Tree.Models.Service>(), i.GetArgument<global::System.Runtime.Serialization.ISerializable>("owner")))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
@@ -60,8 +60,8 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(string), typeof(global::Tree.Models.ViewModel4) },
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => (s.Length == 3 || s.Length == 2) && string.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && string.Equals(s[1], "Codes", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || string.IsNullOrEmpty(s[2]) || (global::WindowsRouting.RouteConstraints.Alpha(s[2]) && global::WindowsRouting.RouteConstraints.Regex(s[2], "^[a-z]{2}(x|y)?$"))),
-                static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel7.Code((i.Segments.Length <= 2 || string.IsNullOrEmpty(i.Segments[2]) ? default(string) : i.Segments[2]), i.GetService<global::Tree.Models.ViewModel4>()))),
+                static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "Codes", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || s[2].IsEmpty || (global::WindowsRouting.RouteConstraints.Alpha(s[2]) && global::WindowsRouting.RouteConstraints.Regex(s[2], "^[a-z]{2}(x|y)?$"))),
+                static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel7.Code((i.Segments.Length <= 2 || i.Segments[2].IsEmpty ? default(string) : i.Segments[2].ToString()), i.GetService<global::Tree.Models.ViewModel4>()))),
         };
     }
 }

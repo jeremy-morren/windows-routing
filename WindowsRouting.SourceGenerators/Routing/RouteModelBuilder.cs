@@ -426,8 +426,12 @@ internal sealed class RouteModelBuilder
 
         if (IsPrimitive(type))
             segment.Kind = SegmentKind.Primitive;
-        else if (ImplementsIParsable(type) || IsStronglyTypedId(type))
+        else if (ImplementsParsable(type, "IParsable") || IsStronglyTypedId(type))
+        {
             segment.Kind = SegmentKind.Parsable;
+            //A StronglyTypedId type's interfaces are generated, so cannot be seen here: parse those from a string
+            segment.SpanParsable = ImplementsParsable(type, "ISpanParsable");
+        }
         else
         {
             Report(Descriptors.UnknownRouteParameterType, Location(p), p.Name, type.ToDisplayString());
@@ -451,10 +455,12 @@ internal sealed class RouteModelBuilder
         SpecialType.System_UInt32 or
         SpecialType.System_UInt64;
 
-    private static bool ImplementsIParsable(ITypeSymbol type) =>
-        type.AllInterfaces.Any(i => i is
+    /// <summary>
+    /// Whether the type implements <c>System.IParsable&lt;T&gt;</c> or <c>System.ISpanParsable&lt;T&gt;</c> of itself
+    /// </summary>
+    private static bool ImplementsParsable(ITypeSymbol type, string name) =>
+        type.AllInterfaces.Any(i => i.Name == name && i is
             {
-                Name: "IParsable",
                 TypeArguments.Length: 1,
                 ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true }
             }
@@ -489,8 +495,10 @@ internal sealed class RouteModelBuilder
 
         public string? ParseType { get; set; }
 
+        public bool SpanParsable { get; set; }
+
         public List<ConstraintModel> Constraints { get; } = [];
 
-        public SegmentModel ToModel() => new(Name, Kind, ParseType, Optional, Constraints.ToEquatableArray());
+        public SegmentModel ToModel() => new(Name, Kind, ParseType, Optional, Constraints.ToEquatableArray(), SpanParsable);
     }
 }

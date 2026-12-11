@@ -33,7 +33,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel4), typeof(global::System.Threading.CancellationToken) },
                 new global::System.Type[] { typeof(global::Tree.Models.ViewModel3) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal },
-                static s => s.Length == 1 && string.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),
+                static s => s.Length == 1 && global::System.MemoryExtensions.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),
                 static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel2.CreateFromRoute(i.GetArgument<global::Tree.Models.ViewModel3>("vm"), i.GetRequiredService<global::Tree.Models.ViewModel4>(), i.CancellationToken))),
         };
     }

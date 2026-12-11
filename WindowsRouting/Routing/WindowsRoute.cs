@@ -17,7 +17,7 @@ public sealed class WindowsRoute : IWindowsRoute
     private readonly Type[] _memberParameters;
     private readonly Type[] _parameterTypes;
     private readonly RouteSegmentKind[] _segments;
-    private readonly Func<string[], bool> _matches;
+    private readonly RouteMatcher _matches;
     private readonly Func<RouteInvocation, Task<object>> _create;
     private MethodBase? _member;
 
@@ -40,7 +40,7 @@ public sealed class WindowsRoute : IWindowsRoute
         Type[] memberParameters,
         Type[] parameterTypes,
         RouteSegmentKind[] segments,
-        Func<string[], bool> matches,
+        RouteMatcher matches,
         Func<RouteInvocation, Task<object>> create)
     {
         ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
@@ -70,7 +70,7 @@ public sealed class WindowsRoute : IWindowsRoute
     public IReadOnlyList<RouteSegmentKind> Segments => _segments;
 
     /// <inheritdoc />
-    public bool Matches(string[] segments) => _matches(segments);
+    public bool Matches(RouteSegments segments) => _matches(segments);
 
     /// <inheritdoc />
     public Task<object> CreateViewModel(RouteInvocation invocation) => _create(invocation);

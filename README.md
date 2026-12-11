@@ -108,6 +108,16 @@ compile-time error (WR3017). Parameters are the same when they make the same che
 Routes that differ only in parameter type or constraints (e.g. `Items/{id}` as an `int` and `Items/{name}` as a
 `string`) are allowed: precedence picks between them.
 
+### Spans
+
+Matching allocates nothing per route. The path is split once into `RouteSegments`, slices of one buffer (the path
+itself, unless a segment is URL-encoded), and each route's generated matcher works on those spans: literals compare
+with `MemoryExtensions.Equals`, and values parse with the span overloads of `TryParse`. A type that implements only
+`IParsable<T>`, not `ISpanParsable<T>`, is parsed from a string; so is a `[StronglyTypedId]` type, whose interfaces
+the routing generator cannot see. Arguments are parsed from spans too; `string` arguments are the only copies.
+
+The generated code uses the span overloads, so it needs .NET (not .NET Framework).
+
 ## Diagnostics
 
 | Range | Area |
@@ -149,7 +159,7 @@ package:
 
 | Project | |
 |---|---|
-| `WindowsRouting` | Attributes and router (netstandard2.0). Packs as `WindowsRouting`, with the generator in `analyzers/dotnet/cs`. |
+| `WindowsRouting` | Attributes and router (netstandard2.0, and net8.0 for span parsing). Packs as `WindowsRouting`, with the generator in `analyzers/dotnet/cs`. |
 | `WindowsRouting.SourceGenerators` | The source generators (netstandard2.0, Roslyn 4.8+). |
 | `WindowsRouting.Tests` | Generator snapshot, diagnostic and caching tests; router tests. |
 | `WindowsRouting.IntegrationTests` | Consumes the generator via `WindowsRouting.ProjectReference.props` and runs the generated code. |

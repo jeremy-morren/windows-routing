@@ -38,7 +38,7 @@ public interface IWindowsRoute
     /// Checks if the route matches a path
     /// </summary>
     /// <param name="segments">The path, split by <c>/</c> and URL-decoded</param>
-    bool Matches(string[] segments);
+    bool Matches(RouteSegments segments);
 
     /// <summary>
     /// Creates the view model for a matched path

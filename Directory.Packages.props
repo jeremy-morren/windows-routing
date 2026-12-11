@@ -9,6 +9,7 @@
         <PackageVersion Include="JetBrains.Annotations" Version="2023.3.0" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.1" />
+        <PackageVersion Include="System.Memory" Version="4.5.5" />
     </ItemGroup>
 
     <!-- Source generator: the Roslyn version is the oldest compiler the generator runs in -->

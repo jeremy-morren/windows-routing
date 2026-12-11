@@ -109,12 +109,12 @@ internal enum SegmentKind
     String,
 
     /// <summary>
-    /// A parameter parsed with <c>T.TryParse(string, out T)</c>
+    /// A parameter parsed with <c>T.TryParse(ReadOnlySpan&lt;char&gt;, ...)</c>
     /// </summary>
     Primitive,
 
     /// <summary>
-    /// A parameter parsed with <c>IParsable&lt;T&gt;</c>, using the invariant culture
+    /// A parameter parsed with <c>ISpanParsable&lt;T&gt;</c> or <c>IParsable&lt;T&gt;</c>, using the invariant culture
     /// </summary>
     Parsable,
 }
@@ -124,12 +124,17 @@ internal enum SegmentKind
 /// <param name="ParseType">The type parsed from the segment (the underlying type, for nullable value types)</param>
 /// <param name="Optional">Whether the segment is an optional parameter (always the last)</param>
 /// <param name="Constraints">The explicit constraints, e.g. <c>{id:min(1)}</c></param>
+/// <param name="SpanParsable">
+/// For <see cref="SegmentKind.Parsable"/>, whether the type implements <c>ISpanParsable&lt;T&gt;</c>, so is parsed
+/// from the segment's span rather than a string
+/// </param>
 internal sealed record SegmentModel(
     string Value,
     SegmentKind Kind,
     string? ParseType,
     bool Optional,
-    EquatableArray<ConstraintModel> Constraints)
+    EquatableArray<ConstraintModel> Constraints,
+    bool SpanParsable)
 {
     /// <summary>
     /// Whether the segment is a parameter with a constraint, explicit or inferred from its type

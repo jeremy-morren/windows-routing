@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.Web;
 using System.ComponentModel;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,20 +13,26 @@ namespace WindowsRouting;
 public sealed class RouteInvocation
 {
     private readonly RouteArguments _arguments;
+    private readonly string _segmentBuffer;
+    private readonly int[] _segmentBounds;
+    private readonly string _queryString;
+    private NameValueCollection? _query;
 
     internal RouteInvocation(
         IWindowsRoute route,
         string path,
-        string[] segments,
-        NameValueCollection query,
+        string segmentBuffer,
+        int[] segmentBounds,
+        string queryString,
         IServiceProvider services,
         RouteArguments arguments,
         CancellationToken cancellationToken)
     {
         Route = route;
         Path = path;
-        Segments = segments;
-        Query = query;
+        _segmentBuffer = segmentBuffer;
+        _segmentBounds = segmentBounds;
+        _queryString = queryString;
         Services = services;
         _arguments = arguments;
         CancellationToken = cancellationToken;
@@ -44,12 +51,12 @@ public sealed class RouteInvocation
     /// <summary>
     /// The path, split by <c>/</c> and URL-decoded
     /// </summary>
-    public string[] Segments { get; }
+    public RouteSegments Segments => new(_segmentBuffer.AsSpan(), _segmentBounds);
 
     /// <summary>
-    /// The parsed query string
+    /// The parsed query string, parsed when first used
     /// </summary>
-    public NameValueCollection Query { get; }
+    public NameValueCollection Query => _query ??= HttpUtility.ParseQueryString(_queryString);
 
     /// <summary>
     /// Resolves <see cref="FromServicesAttribute"/> parameters

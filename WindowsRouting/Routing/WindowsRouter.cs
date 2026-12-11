@@ -1,6 +1,6 @@
-using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Reflection;
+using System.Text;
 using System.Web;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -66,7 +66,7 @@ public sealed class WindowsRouter
     /// Finds the route for a path, or <c>null</c> (logged) if no route matches it
     /// </summary>
     /// <exception cref="AmbiguousMatchException">The most specific routes that match the path are equally specific</exception>
-    public IWindowsRoute? Match(string path) => Match(path, LogLevel.Information, out _, out _);
+    public IWindowsRoute? Match(string path) => Match(path, LogLevel.Information);
 
     /// <summary>
     /// Gets the view model type for a path, or <c>null</c> (logged) if no route matches it
@@ -146,13 +146,18 @@ public sealed class WindowsRouter
     {
         if (services == null) throw new ArgumentNullException(nameof(services));
 
+        //The invocation keeps the segments, so their bounds are on the heap
+        var absolutePath = GetAbsolutePath(path, out var query);
+        var bounds = new int[2 * CountSegments(absolutePath)];
+        var buffer = SplitPath(absolutePath, bounds);
+
         //Debug level: the match is usually logged already, by GetViewModelType
-        var route = Match(path, LogLevel.Debug, out var segments, out var query);
+        var route = Match(path, new RouteSegments(buffer.AsSpan(), bounds), LogLevel.Debug);
         if (route == null)
             return null; //Error already logged
 
         var start = Stopwatch.GetTimestamp();
-        var invocation = new RouteInvocation(route, path, segments, query, services, arguments, cancellationToken);
+        var invocation = new RouteInvocation(route, path, buffer, bounds, query, services, arguments, cancellationToken);
         var viewModel = await route.CreateViewModel(invocation).ConfigureAwait(false);
         var elapsed = GetElapsed(start);
 
@@ -161,15 +166,20 @@ public sealed class WindowsRouter
         return new RoutedViewModel(viewModel, path, route, elapsed);
     }
 
-    private IWindowsRoute? Match(string path, LogLevel level, out string[] segments, out NameValueCollection query)
+    private IWindowsRoute? Match(string path, LogLevel level)
     {
-        if (path == null) throw new ArgumentNullException(nameof(path));
+        //Short paths are split on the stack
+        const int maxStackSegments = 16;
 
-        if (!Uri.TryCreate(path, UriKind.Relative, out _))
-            throw new ArgumentOutOfRangeException(nameof(path), path, "Path is not a valid relative URI");
+        var absolutePath = GetAbsolutePath(path, out _);
+        var count = CountSegments(absolutePath);
+        Span<int> bounds = count <= maxStackSegments ? stackalloc int[2 * count] : new int[2 * count];
+        var buffer = SplitPath(absolutePath, bounds);
+        return Match(path, new RouteSegments(buffer.AsSpan(), bounds), level);
+    }
 
-        ParsePath(path, out segments, out query);
-
+    private IWindowsRoute? Match(string path, RouteSegments segments, LogLevel level)
+    {
         var matches = new List<IWindowsRoute>();
         foreach (var route in _routes)
         {
@@ -233,15 +243,73 @@ public sealed class WindowsRouter
         return TimeSpan.FromSeconds(seconds);
     }
 
-    internal static void ParsePath(string path, out string[] segments, out NameValueCollection query)
+    /// <summary>
+    /// The path's absolute path, without the leading and any trailing <c>/</c>, and its query string
+    /// </summary>
+    internal static string GetAbsolutePath(string path, out string query)
     {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+
+        if (!Uri.TryCreate(path, UriKind.Relative, out _))
+            throw new ArgumentOutOfRangeException(nameof(path), path, "Path is not a valid relative URI");
+
         var uri = new Uri(new Uri("http://localhost"), path);
+        query = uri.Query;
         var absolute = uri.AbsolutePath;
-        if (absolute.Length > 1 && absolute.EndsWith("/"))
-            absolute = absolute.Substring(0, absolute.Length - 1); //Remove trailing slash
-        segments = absolute.Substring(1).Split('/');
-        for (var i = 0; i < segments.Length; i++)
-            segments[i] = HttpUtility.UrlDecode(segments[i]);
-        query = HttpUtility.ParseQueryString(uri.Query);
+        var end = absolute.Length > 1 && absolute[absolute.Length - 1] == '/'
+            ? absolute.Length - 1 //Remove trailing slash
+            : absolute.Length;
+        return absolute.Substring(1, end - 1);
     }
+
+    /// <summary>
+    /// The number of segments in an absolute path (from <see cref="GetAbsolutePath"/>): an empty path is one empty segment
+    /// </summary>
+    internal static int CountSegments(string absolutePath)
+    {
+        var count = 1;
+        foreach (var c in absolutePath)
+        {
+            if (c == '/')
+                count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Splits an absolute path into URL-decoded segments, writing the start and length of each to <paramref name="bounds"/>
+    /// </summary>
+    /// <returns>
+    /// The buffer the segments are slices of: the path itself, unless a segment is URL-encoded
+    /// </returns>
+    internal static string SplitPath(string absolutePath, Span<int> bounds)
+    {
+        var decode = false;
+        var start = 0;
+        for (var i = 0; i < bounds.Length / 2; i++)
+        {
+            var end = absolutePath.IndexOf('/', start);
+            if (end < 0)
+                end = absolutePath.Length;
+            bounds[2 * i] = start;
+            bounds[2 * i + 1] = end - start;
+            decode |= absolutePath.IndexOfAny(EncodedChars, start, end - start) >= 0;
+            start = end + 1;
+        }
+        if (!decode)
+            return absolutePath;
+
+        //Decode each segment on its own: an encoded '/' (%2F) stays in its segment
+        var buffer = new StringBuilder(absolutePath.Length);
+        for (var i = 0; i < bounds.Length / 2; i++)
+        {
+            var segment = absolutePath.Substring(bounds[2 * i], bounds[2 * i + 1]);
+            bounds[2 * i] = buffer.Length;
+            buffer.Append(HttpUtility.UrlDecode(segment));
+            bounds[2 * i + 1] = buffer.Length - bounds[2 * i];
+        }
+        return buffer.ToString();
+    }
+
+    private static readonly char[] EncodedChars = ['%', '+'];
 }

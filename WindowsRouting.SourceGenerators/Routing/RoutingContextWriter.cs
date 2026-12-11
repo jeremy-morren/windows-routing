@@ -165,8 +165,8 @@ internal sealed class RoutingContextWriter
     }
 
     /// <summary>
-    /// <c>static s => s.Length == 2 &amp;&amp; string.Equals(s[0], "VM", ...) &amp;&amp; int.TryParse(s[1], out _)</c>:
-    /// the explicit constraints, then the parameter type
+    /// <c>static s => s.Length == 2 &amp;&amp; MemoryExtensions.Equals(s[0], "VM", ...) &amp;&amp; int.TryParse(s[1], ..., out _)</c>:
+    /// the explicit constraints, then the parameter type. Each segment is a span: nothing is allocated to match.
     /// </summary>
     private static string Matches(RouteModel route)
     {
@@ -185,7 +185,7 @@ internal sealed class RoutingContextWriter
             switch (segment.Kind)
             {
                 case SegmentKind.Literal:
-                    clauses.Add($"string.Equals(s[{i}], {segment.Value.ToStringLiteral()}, global::System.StringComparison.OrdinalIgnoreCase)");
+                    clauses.Add($"global::System.MemoryExtensions.Equals(s[{i}], {segment.Value.ToStringLiteral()}, global::System.StringComparison.OrdinalIgnoreCase)");
                     break;
                 case SegmentKind.String:
                 case SegmentKind.Primitive:
@@ -193,12 +193,12 @@ internal sealed class RoutingContextWriter
                     var value = $"s[{i}]";
                     var checks = segment.Constraints.Select(c => Constraint(c, value)).ToList();
                     if (segment.Kind != SegmentKind.String)
-                        checks.Add($"{segment.ParseType}.TryParse({string.Join(", ", [value, ..ParseArguments(segment), "out _"])})");
+                        checks.Add($"{segment.ParseType}.TryParse({string.Join(", ", [ParseValue(segment, value), ..ParseArguments(segment), "out _"])})");
                     if (checks.Count == 0)
                         break; //An unconstrained string: anything matches
                     var check = string.Join(" && ", checks);
                     if (segment.Optional)
-                        check = $"(s.Length <= {i} || string.IsNullOrEmpty({value}) || {(checks.Count > 1 ? $"({check})" : check)})";
+                        check = $"(s.Length <= {i} || {value}.IsEmpty || {(checks.Count > 1 ? $"({check})" : check)})";
                     clauses.Add(check);
                     break;
                 default:
@@ -245,17 +245,17 @@ internal sealed class RoutingContextWriter
                 var index = argument.SegmentIndex;
                 var segment = route.Segments[index];
                 var value = $"i.Segments[{index}]";
-                value = segment.Kind switch
+                var parsed = segment.Kind switch
                 {
-                    SegmentKind.String => value,
+                    SegmentKind.String => $"{value}.ToString()",
                     SegmentKind.Primitive or SegmentKind.Parsable =>
-                        $"{segment.ParseType}.Parse({string.Join(", ", [value, ..ParseArguments(segment)])})",
+                        $"{segment.ParseType}.Parse({string.Join(", ", [ParseValue(segment, value), ..ParseArguments(segment)])})",
                     _ => throw new ArgumentOutOfRangeException(nameof(argument), segment.Kind, "Unexpected segment kind")
                 };
                 return segment.Optional
                     //An omitted optional segment is default(T?)
-                    ? $"(i.Segments.Length <= {index} || string.IsNullOrEmpty(i.Segments[{index}]) ? default({argument.Type}) : {value})"
-                    : value;
+                    ? $"(i.Segments.Length <= {index} || {value}.IsEmpty ? default({argument.Type}) : {parsed})"
+                    : parsed;
             default:
                 throw new ArgumentOutOfRangeException(nameof(argument), argument.Kind, "Unknown argument kind");
         }
@@ -271,6 +271,13 @@ internal sealed class RoutingContextWriter
             : constraint.Arguments; //Numbers, already normalized
         return $"{Constraints}.{constraint.Method}({string.Join(", ", [value, ..arguments])})";
     }
+
+    /// <summary>
+    /// The value passed to <c>Parse</c>/<c>TryParse</c>: the segment's span, unless the type only parses strings
+    /// (<c>IParsable&lt;T&gt;</c> without <c>ISpanParsable&lt;T&gt;</c>)
+    /// </summary>
+    private static string ParseValue(SegmentModel segment, string value) =>
+        segment.Kind == SegmentKind.Parsable && !segment.SpanParsable ? $"{value}.ToString()" : value;
 
     /// <summary>
     /// The arguments after the value for <c>Parse</c>/<c>TryParse</c> on a segment

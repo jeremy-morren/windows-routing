@@ -110,6 +110,12 @@ namespace Tree.Models
         {
             throw new NotImplementedException();
         }
+
+        [LoaderRoute("VM4/Span/{id}")]
+        public static Task<ViewModel4> LoadSpanId(SpanId id)
+        {
+            throw new NotImplementedException();
+        }
     }
     
     public class ViewModel5
@@ -204,4 +210,17 @@ namespace Tree.Models
     
     [StronglyTypedId(Template.String)]
     public partial struct GeneratedStrongId {}
+
+    public readonly record struct SpanId : ISpanParsable<SpanId>
+    {
+        public static SpanId Parse(string s, IFormatProvider? provider) => throw new NotImplementedException();
+
+        public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out SpanId result) =>
+            throw new NotImplementedException();
+
+        public static SpanId Parse(ReadOnlySpan<char> s, IFormatProvider? provider) => throw new NotImplementedException();
+
+        public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out SpanId result) =>
+            throw new NotImplementedException();
+    }
 }

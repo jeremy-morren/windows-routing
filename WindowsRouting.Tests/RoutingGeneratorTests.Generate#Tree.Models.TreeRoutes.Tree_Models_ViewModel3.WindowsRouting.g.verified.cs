@@ -33,8 +33,8 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(decimal?), typeof(string), typeof(global::System.IServiceProvider), typeof(global::System.Threading.CancellationToken) },
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Parameter, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => (s.Length == 3 || s.Length == 2) && string.Equals(s[0], "VM3", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || string.IsNullOrEmpty(s[2]) || decimal.TryParse(s[2], global::System.Globalization.NumberStyles.Number, global::System.Globalization.CultureInfo.InvariantCulture, out _)),
-                static async i => (object)(await global::Tree.Models.ViewModel3.Load((i.Segments.Length <= 2 || string.IsNullOrEmpty(i.Segments[2]) ? default(decimal?) : decimal.Parse(i.Segments[2], global::System.Globalization.NumberStyles.Number, global::System.Globalization.CultureInfo.InvariantCulture)), i.Segments[1], i.GetRequiredService<global::System.IServiceProvider>(), i.CancellationToken).ConfigureAwait(false))),
+                static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM3", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || s[2].IsEmpty || decimal.TryParse(s[2], global::System.Globalization.NumberStyles.Number, global::System.Globalization.CultureInfo.InvariantCulture, out _)),
+                static async i => (object)(await global::Tree.Models.ViewModel3.Load((i.Segments.Length <= 2 || i.Segments[2].IsEmpty ? default(decimal?) : decimal.Parse(i.Segments[2], global::System.Globalization.NumberStyles.Number, global::System.Globalization.CultureInfo.InvariantCulture)), i.Segments[1].ToString(), i.GetRequiredService<global::System.IServiceProvider>(), i.CancellationToken).ConfigureAwait(false))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel3),
                 "VM5/StrongId/{id}/{name}",
@@ -42,8 +42,8 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(global::Tree.Models.StrongId), typeof(string) },
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Parameter },
-                static s => s.Length == 4 && string.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase) && string.Equals(s[1], "StrongId", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.StrongId.TryParse(s[2], global::System.Globalization.CultureInfo.InvariantCulture, out _),
-                static async i => (object)(await global::Tree.Models.ViewModel3.LoadStrongId(global::Tree.Models.StrongId.Parse(i.Segments[2], global::System.Globalization.CultureInfo.InvariantCulture), i.Segments[3]).ConfigureAwait(false))),
+                static s => s.Length == 4 && global::System.MemoryExtensions.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "StrongId", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.StrongId.TryParse(s[2].ToString(), global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static async i => (object)(await global::Tree.Models.ViewModel3.LoadStrongId(global::Tree.Models.StrongId.Parse(i.Segments[2].ToString(), global::System.Globalization.CultureInfo.InvariantCulture), i.Segments[3].ToString()).ConfigureAwait(false))),
         };
     }
 }

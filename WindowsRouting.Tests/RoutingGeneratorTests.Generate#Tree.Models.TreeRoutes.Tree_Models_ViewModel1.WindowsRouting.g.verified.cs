@@ -33,7 +33,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(long), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel2), typeof(global::System.Threading.CancellationToken) },
                 new global::System.Type[] { typeof(global::Tree.Models.ViewModel2) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => s.Length == 2 && string.Equals(s[0], "VM1", global::System.StringComparison.OrdinalIgnoreCase) && long.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM1", global::System.StringComparison.OrdinalIgnoreCase) && long.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
                 static async i => (object)(await global::Tree.Models.ViewModel1.Create(long.Parse(i.Segments[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture), i.GetQuery("name"), i.GetRequiredService<global::Tree.Models.ViewModel3>(), i.GetArgument<global::Tree.Models.ViewModel2>("vm2"), i.CancellationToken).ConfigureAwait(false))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel1),
@@ -42,7 +42,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(bool), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::System.Runtime.Serialization.ISerializable), typeof(global::System.Threading.CancellationToken) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => s.Length == 2 && string.Equals(s[0], "VM\"1", global::System.StringComparison.OrdinalIgnoreCase) && bool.TryParse(s[1], out _),
+                static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM\"1", global::System.StringComparison.OrdinalIgnoreCase) && bool.TryParse(s[1], out _),
                 static async i => (object)(await global::Tree.Models.ViewModel1.Create2(bool.Parse(i.Segments[1]), i.GetQuery("other\""), i.GetRequiredService<global::Tree.Models.ViewModel3>(), i.GetArgument<global::System.Runtime.Serialization.ISerializable>("owner"), i.CancellationToken).ConfigureAwait(false))),
         };
     }

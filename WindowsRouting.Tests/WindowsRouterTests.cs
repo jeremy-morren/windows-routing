@@ -26,7 +26,7 @@ public class WindowsRouterTests
     /// A route whose view model is its template, or what <paramref name="create"/> returns
     /// </summary>
     private static WindowsRoute Route(string template,
-        Func<string[], bool> matches,
+        RouteMatcher matches,
         RouteSegmentKind[] segments,
         Func<RouteInvocation, object>? create = null) =>
         new(typeof(object),
@@ -39,15 +39,15 @@ public class WindowsRouterTests
             i => Task.FromResult(create?.Invoke(i) ?? template));
 
     private static readonly WindowsRoute ItemById = Route("Items/{id}",
-        s => s.Length == 2 && s[0] == "Items" && int.TryParse(s[1], out _),
+        s => s.Length == 2 && s[0] is "Items" && int.TryParse(s[1], out _),
         [RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
 
     private static readonly WindowsRoute ItemByName = Route("Items/{name}",
-        s => s.Length == 2 && s[0] == "Items",
+        s => s.Length == 2 && s[0] is "Items",
         [RouteSegmentKind.Literal, RouteSegmentKind.Parameter]);
 
     private static readonly WindowsRoute NewItem = Route("Items/new",
-        s => s.Length == 2 && s[0] == "Items" && s[1] == "new",
+        s => s.Length == 2 && s[0] is "Items" && s[1] is "new",
         [RouteSegmentKind.Literal, RouteSegmentKind.Literal]);
 
     private static readonly WindowsRoute Catchall = Route("{page}",
@@ -120,7 +120,7 @@ public class WindowsRouterTests
     {
         //Search/{page?} and Search in different contexts: Search is the more specific, as in ASP.NET Core
         var search = Route("Search", s => s is ["Search"], [RouteSegmentKind.Literal]);
-        var paged = Route("Search/{page?}", s => s.Length is 1 or 2 && s[0] == "Search",
+        var paged = Route("Search/{page?}", s => s.Length is 1 or 2 && s[0] is "Search",
             [RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
         var router = new WindowsRouter(new Context(paged), new OtherContext(search));
         router.Match("Search").ShouldBe(search);
@@ -138,11 +138,26 @@ public class WindowsRouterTests
     [InlineData("Items/a%20b/", new[] { "Items", "a b" }, null)]
     [InlineData("/Items/5?q=x&r=y", new[] { "Items", "5" }, "x")]
     [InlineData("", new[] { "" }, null)]
+    [InlineData("Items/a%2Fb/c+d", new[] { "Items", "a/b", "c d" }, null)]
+    [InlineData("A//B", new[] { "A", "", "B" }, null)]
     public void ParsesPath(string path, string[] segments, string? q)
     {
-        WindowsRouter.ParsePath(path, out var actual, out var query);
-        actual.ShouldBe(segments);
-        query["q"].ShouldBe(q);
+        var absolute = WindowsRouter.GetAbsolutePath(path, out var query);
+        var bounds = new int[2 * WindowsRouter.CountSegments(absolute)];
+        var actual = new RouteSegments(WindowsRouter.SplitPath(absolute, bounds).AsSpan(), bounds);
+
+        var parsed = new string[actual.Length];
+        for (var i = 0; i < parsed.Length; i++)
+            parsed[i] = actual[i].ToString();
+        parsed.ShouldBe(segments);
+        System.Web.HttpUtility.ParseQueryString(query)["q"].ShouldBe(q);
+    }
+
+    [Fact]
+    public void UnencodedPathIsNotCopied()
+    {
+        var absolute = WindowsRouter.GetAbsolutePath("Items/5", out _);
+        WindowsRouter.SplitPath(absolute, new int[4]).ShouldBeSameAs(absolute);
     }
 
     [Fact]

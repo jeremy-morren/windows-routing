@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>netstandard2.0</TargetFramework>
+        <!-- net8.0 for the span overloads of the parse methods the route constraints use -->
+        <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
         <RootNamespace>WindowsRouting</RootNamespace>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
@@ -15,6 +16,7 @@
         <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <PackageReference Include="System.Memory" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
     </ItemGroup>
 
     <ItemGroup>
@@ -39,7 +41,8 @@
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_AddGeneratorToPackage</TargetsForTfmSpecificContentInPackage>
     </PropertyGroup>
 
-    <Target Name="_AddGeneratorToPackage">
+    <!-- Once, not per target framework: the generator is the same for both -->
+    <Target Name="_AddGeneratorToPackage" Condition="'$(TargetFramework)' == 'netstandard2.0'">
         <MSBuild Projects="../WindowsRouting.SourceGenerators/WindowsRouting.SourceGenerators.csproj"
                  Targets="GetTargetPath"
                  Properties="Configuration=$(Configuration)">

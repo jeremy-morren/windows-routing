@@ -15,7 +15,7 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
-        private const int __WindowsRouting_Tree_Models_ViewModel4_Count = 2;
+        private const int __WindowsRouting_Tree_Models_ViewModel4_Count = 3;
 
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel4"/>
@@ -33,7 +33,7 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(int), typeof(long) },
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => s.Length == 3 && string.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && long.TryParse(s[2], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && long.TryParse(s[2], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
                 static async i => (object)(await global::Tree.Models.ViewModel4.Load(int.Parse(i.Segments[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture), long.Parse(i.Segments[2], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false))),
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel4),
@@ -42,8 +42,17 @@ namespace Tree.Models
                 new global::System.Type[] { typeof(global::Tree.Models.GeneratedStrongId) },
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
-                static s => s.Length == 2 && string.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.GeneratedStrongId.TryParse(s[1], global::System.Globalization.CultureInfo.InvariantCulture, out _),
-                static async i => (object)(await global::Tree.Models.ViewModel4.LoadGeneratedStrongId(global::Tree.Models.GeneratedStrongId.Parse(i.Segments[1], global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false))),
+                static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.GeneratedStrongId.TryParse(s[1].ToString(), global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static async i => (object)(await global::Tree.Models.ViewModel4.LoadGeneratedStrongId(global::Tree.Models.GeneratedStrongId.Parse(i.Segments[1].ToString(), global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false))),
+            new global::WindowsRouting.WindowsRoute(
+                typeof(global::Tree.Models.ViewModel4),
+                "VM4/Span/{id}",
+                "LoadSpanId",
+                new global::System.Type[] { typeof(global::Tree.Models.SpanId) },
+                global::System.Array.Empty<global::System.Type>(),
+                new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
+                static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "Span", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.SpanId.TryParse(s[2], global::System.Globalization.CultureInfo.InvariantCulture, out _),
+                static async i => (object)(await global::Tree.Models.ViewModel4.LoadSpanId(global::Tree.Models.SpanId.Parse(i.Segments[2], global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false))),
         };
     }
 }
