@@ -33,13 +33,37 @@ internal sealed record ContextModel(string? Namespace, string Name, string FullN
 /// <summary>
 /// A project's routes and contexts, combined and checked
 /// </summary>
-internal sealed record RoutingModel(RoutingSourceModel? Source, EquatableArray<DiagnosticInfo> Diagnostics);
+/// <param name="Context">The context's own file, or null without a (single, valid) context</param>
+/// <param name="Types">A file per view model type with routes, ordered by type name</param>
+/// <param name="Diagnostics">The diagnostics for the whole project</param>
+internal sealed record RoutingModel(
+    RoutingContextSourceModel? Context,
+    EquatableArray<RouteTypeSourceModel> Types,
+    EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>
-/// Everything needed to write a project's routing context. Holds no locations: edits that only move
-/// declarations (e.g. typing in a method body above a route) leave it unchanged, so the source is not rewritten.
+/// The context's own file, which implements <c>IWindowsRoutingContext</c> by calling each type's route method.
+/// Holds only the method names, so it is rewritten when a view model type gains or loses its routes,
+/// not when a route changes.
 /// </summary>
-internal sealed record RoutingSourceModel(ContextModel Context, EquatableArray<RouteModel> Routes);
+internal sealed record RoutingContextSourceModel(ContextModel Context, EquatableArray<string> Methods);
+
+/// <summary>
+/// The routes of one view model type, written to their own file as a method on the context: editing a route
+/// rewrites only that type's file. Holds no locations, so edits that only move declarations (e.g. typing in a
+/// method body above a route) leave it unchanged.
+/// </summary>
+/// <param name="Context">The routing context the method is declared on</param>
+/// <param name="ViewModelType">The fully qualified view model type</param>
+/// <param name="Method">The context method that creates the routes</param>
+/// <param name="HintName">The generated file name</param>
+/// <param name="Routes">The routes, in declaration order</param>
+internal sealed record RouteTypeSourceModel(
+    ContextModel Context,
+    string ViewModelType,
+    string Method,
+    string HintName,
+    EquatableArray<RouteModel> Routes);
 
 internal sealed record RouteModel(
     string Template,

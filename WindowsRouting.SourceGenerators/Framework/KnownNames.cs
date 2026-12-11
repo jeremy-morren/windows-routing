@@ -31,7 +31,8 @@ internal static class TrackingNames
     public const string Routes = nameof(Routes);
     public const string Contexts = nameof(Contexts);
     public const string RoutingModel = nameof(RoutingModel);
-    public const string RoutingSource = nameof(RoutingSource);
+    public const string RoutingContextSource = nameof(RoutingContextSource);
+    public const string RoutingTypeSource = nameof(RoutingTypeSource);
     public const string RoutingDiagnostics = nameof(RoutingDiagnostics);
     public const string Factories = nameof(Factories);
     public const string FactorySource = nameof(FactorySource);

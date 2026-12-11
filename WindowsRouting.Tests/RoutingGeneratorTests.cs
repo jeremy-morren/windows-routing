@@ -70,9 +70,13 @@ public class RoutingGeneratorTests
         var run = GeneratorTestHelper.Run(new RoutingGenerator(), source);
         run.Diagnostics.ShouldBeEmpty();
         run.GeneratedCodeDiagnostics.ShouldBeEmpty();
-        var generated = run.Driver.GetRunResult().GeneratedTrees.Single().ToString();
-        generated.ShouldContain("#pragma warning disable CS0612, CS0618");
-        generated.ShouldContain("#pragma warning disable OLD001, OLD002, OLD003");
+        //Each view model type's file disables the custom IDs its own routes use
+        var trees = run.Driver.GetRunResult().GeneratedTrees;
+        string File(string type) => trees.Single(t => t.FilePath.EndsWith($"T.Routes.{type}.WindowsRouting.g.cs")).ToString();
+        File("T_VM").ShouldContain("#pragma warning disable CS0612, CS0618");
+        File("T_VM").ShouldContain("#pragma warning disable OLD003");
+        File("T_VM").ShouldNotContain("OLD001");
+        File("T_OldVM").ShouldContain("#pragma warning disable OLD001, OLD002");
     }
 
     [Fact]
@@ -101,7 +105,7 @@ public class RoutingGeneratorTests
         var run = GeneratorTestHelper.Run(new RoutingGenerator(), source);
         run.Diagnostics.ShouldBeEmpty();
         run.GeneratedCodeDiagnostics.ShouldBeEmpty();
-        var generated = run.Driver.GetRunResult().GeneratedTrees.Single().ToString();
+        var generated = string.Join("\n", run.Driver.GetRunResult().GeneratedTrees.Select(t => t.ToString()));
         generated.ShouldContain("new global::T.VM(i.GetService<global::T.IOptional>(), i.GetRequiredService<global::T.Required>(), i.GetService<global::T.Required>())");
         generated.ShouldContain("new global::T.Oblivious(i.GetRequiredService<global::T.IOptional>())");
     }

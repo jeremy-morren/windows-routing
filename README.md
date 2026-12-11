@@ -129,6 +129,9 @@ Both generators are incremental and built not to slow down typing:
   compilations, so unchanged members are cached.
 * Generated source comes from location-free models: typing inside a method body, which moves every declaration
   below it, does not rewrite the generated files. Diagnostics, which carry locations, are a separate output.
+* Each view model type's routes are generated in their own file, as a method on the routing context, so editing a
+  route rewrites only that type's file. The context's own file just calls those methods: it changes only when a
+  type gains or loses its routes.
 
 `IncrementalGenerationTests` checks all of this for each pipeline step.
 

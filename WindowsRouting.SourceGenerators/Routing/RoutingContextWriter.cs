@@ -3,7 +3,8 @@ using WindowsRouting.SourceGenerators.Framework;
 namespace WindowsRouting.SourceGenerators.Routing;
 
 /// <summary>
-/// Writes the <c>IWindowsRoutingContext</c> implementation for a project's routing context
+/// Writes a project's routing context: a file per view model type with its routes, and the context's
+/// <c>IWindowsRoutingContext</c> implementation, which collects them
 /// </summary>
 internal sealed class RoutingContextWriter
 {
@@ -17,47 +18,93 @@ internal sealed class RoutingContextWriter
     private const string InvariantCulture = "global::System.Globalization.CultureInfo.InvariantCulture";
     private const string NumberStyles = "global::System.Globalization.NumberStyles";
     private const string RoutesField = "__WindowsRouting_Routes";
+    private const string CreateRoutesMethod = "__WindowsRouting_CreateRoutes";
 
     private readonly IndentedWriter _writer = new();
 
     public static string HintName(ContextModel context) => $"{context.FullName}.WindowsRouting.g.cs";
 
-    public static string Write(ContextModel context, IReadOnlyList<RouteModel> routes)
+    /// <summary>
+    /// The context's own file: implements <c>IWindowsRoutingContext</c> by calling each type's route method
+    /// </summary>
+    public static string WriteContext(RoutingContextSourceModel model)
     {
         var writer = new RoutingContextWriter();
-        writer.WriteContext(context, routes);
+        writer.WriteContextFile(model);
         return writer._writer.ToString();
     }
 
-    private void WriteContext(ContextModel context, IReadOnlyList<RouteModel> routes)
+    /// <summary>
+    /// A view model type's file: a method on the context that creates the type's routes
+    /// </summary>
+    public static string WriteType(RouteTypeSourceModel model)
     {
-        var obsoleteDiagnosticIds = routes
+        var writer = new RoutingContextWriter();
+        writer.WriteTypeFile(model);
+        return writer._writer.ToString();
+    }
+
+    private void WriteContextFile(RoutingContextSourceModel model)
+    {
+        _writer.WriteFileHeader("disable", usingLogging: false);
+        WriteContextDeclaration(model.Context, $" : {IContext}", attributes: true);
+
+        //Routes are created by methods rather than static fields in the other files:
+        //the order static fields of a partial class are initialized in across files is undefined
+        _writer.WriteLine($"private static readonly {IRoute}[] {RoutesField} = {CreateRoutesMethod}();");
+        _writer.WriteLine();
+
+        _writer.WriteLine($"private static {IRoute}[] {CreateRoutesMethod}()");
+        _writer.WriteLineThenPush('{');
+        _writer.WriteLine($"var routes = new global::System.Collections.Generic.List<{IRoute}>();");
+        foreach (var method in model.Methods)
+            _writer.WriteLine($"routes.AddRange({method}());");
+        _writer.WriteLine("return routes.ToArray();");
+        _writer.PopThenWriteLine('}');
+        _writer.WriteLine();
+
+        _writer.WriteLine($"global::System.Collections.Generic.IReadOnlyList<{IRoute}> {IContext}.Routes => {RoutesField};");
+
+        _writer.PopAll();
+    }
+
+    private void WriteTypeFile(RouteTypeSourceModel model)
+    {
+        var obsoleteDiagnosticIds = model.Routes
             .SelectMany(r => r.ObsoleteDiagnosticIds)
             .Distinct()
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
         _writer.WriteFileHeader("disable", obsoleteDiagnosticIds, usingLogging: false);
 
+        //The class attributes are written once, in the context's own file: here they would be duplicates
+        WriteContextDeclaration(model.Context, null, attributes: false);
+
+        _writer.WriteLine("/// <summary>");
+        _writer.WriteLine($"/// The routes to <see cref=\"{model.ViewModelType}\"/>");
+        _writer.WriteLine("/// </summary>");
+        _writer.WriteAttributes();
+        _writer.WriteLine($"private static {IRoute}[] {model.Method}() => new {IRoute}[]");
+        _writer.WriteLineThenPush('{');
+        foreach (var route in model.Routes)
+            WriteRoute(route);
+        _writer.PopThenWriteLine("};");
+
+        _writer.PopAll();
+    }
+
+    private void WriteContextDeclaration(ContextModel context, string? baseList, bool attributes)
+    {
         if (context.Namespace != null)
         {
             _writer.WriteLine($"namespace {context.Namespace}");
             _writer.WriteLineThenPush('{');
         }
 
-        _writer.WriteAttributes();
-        _writer.WriteLine($"partial class {context.Name} : {IContext}");
+        if (attributes)
+            _writer.WriteAttributes();
+        _writer.WriteLine($"partial class {context.Name}{baseList}");
         _writer.WriteLineThenPush('{');
-
-        _writer.WriteLine($"private static readonly {IRoute}[] {RoutesField} = new {IRoute}[]");
-        _writer.WriteLineThenPush('{');
-        foreach (var route in routes)
-            WriteRoute(route);
-        _writer.PopThenWriteLine("};");
-        _writer.WriteLine();
-
-        _writer.WriteLine($"global::System.Collections.Generic.IReadOnlyList<{IRoute}> {IContext}.Routes => {RoutesField};");
-
-        _writer.PopAll();
     }
 
     private void WriteRoute(RouteModel route)

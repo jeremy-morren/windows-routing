@@ -18,7 +18,7 @@ public class IncrementalGenerationTests
     private static readonly string[] RoutingSteps =
     [
         TrackingNames.Routes, TrackingNames.Contexts, TrackingNames.RoutingModel,
-        TrackingNames.RoutingSource, TrackingNames.RoutingDiagnostics
+        TrackingNames.RoutingContextSource, TrackingNames.RoutingTypeSource, TrackingNames.RoutingDiagnostics
     ];
 
     private static readonly string[] FactorySteps =
@@ -30,7 +30,8 @@ public class IncrementalGenerationTests
 
     private static (IIncrementalGenerator Generator, string[] AllSteps, string[] OutputSteps) Create(string name) => name switch
     {
-        "Routing" => (new RoutingGenerator(), RoutingSteps, [TrackingNames.RoutingSource, TrackingNames.RoutingDiagnostics]),
+        "Routing" => (new RoutingGenerator(), RoutingSteps,
+            [TrackingNames.RoutingContextSource, TrackingNames.RoutingTypeSource, TrackingNames.RoutingDiagnostics]),
         "Factory" => (new ReactiveFactoryGenerator(), FactorySteps, [TrackingNames.FactorySource, TrackingNames.FactoryDiagnostics]),
         _ => throw new ArgumentOutOfRangeException(nameof(name))
     };
@@ -70,9 +71,9 @@ public class IncrementalGenerationTests
     }
 
     [Fact]
-    public void EditToOneRouteOnlyRebuildsThatRoute()
+    public void EditToOneRouteOnlyRewritesThatTypesFile()
     {
-        var (_, second) = RunTwice(new RoutingGenerator(), c =>
+        var (first, second) = RunTwice(new RoutingGenerator(), c =>
         {
             var tree = c.SyntaxTrees.Single();
             //Same length, so no other declaration moves
@@ -80,16 +81,49 @@ public class IncrementalGenerationTests
             return c.ReplaceSyntaxTree(tree, tree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(edited)));
         });
 
-        var routes = second.Results.Single().TrackedSteps[TrackingNames.Routes]
-            .SelectMany(s => s.Outputs)
-            .ToList();
+        var steps = second.Results.Single().TrackedSteps;
+        var routes = steps[TrackingNames.Routes].SelectMany(s => s.Outputs).ToList();
         routes.Count(o => o.Reason == IncrementalStepRunReason.Modified).ShouldBe(1);
         routes.Count(o => o.Reason is IncrementalStepRunReason.Unchanged or IncrementalStepRunReason.Cached).ShouldBe(routes.Count - 1);
 
-        second.Results.Single().TrackedSteps[TrackingNames.RoutingSource]
+        //The context's file only lists the types, which did not change
+        steps[TrackingNames.RoutingContextSource].SelectMany(s => s.Outputs)
+            .ShouldAllBe(o => o.Reason == IncrementalStepRunReason.Unchanged);
+
+        //Of the type files, only ViewModel2's is rewritten
+        var types = steps[TrackingNames.RoutingTypeSource].SelectMany(s => s.Outputs).ToList();
+        types.Count.ShouldBeGreaterThan(1);
+        types.Where(o => o.Reason == IncrementalStepRunReason.Modified)
+            .Select(o => ((RouteTypeSourceModel)o.Value).ViewModelType)
+            .ShouldBe(["global::Tree.Models.ViewModel2"]);
+        types.Count(o => o.Reason == IncrementalStepRunReason.Unchanged).ShouldBe(types.Count - 1);
+
+        second.Results.Single().TrackedOutputSteps
+            .SelectMany(s => s.Value)
             .SelectMany(s => s.Outputs)
+            .Count(o => o.Reason != IncrementalStepRunReason.Cached)
+            .ShouldBe(1, "only ViewModel2's file is written");
+
+        var changed = second.GeneratedTrees.Zip(first.GeneratedTrees)
+            .Where(x => x.First.ToString() != x.Second.ToString())
+            .Select(x => Path.GetFileName(x.First.FilePath))
+            .ToList();
+        changed.ShouldHaveSingleItem().ShouldContain("ViewModel2");
+        second.GeneratedTrees.Single(t => t.FilePath.Contains("ViewModel2")).ToString().ShouldContain("\"VMX\"");
+    }
+
+    [Fact]
+    public void NewViewModelTypeRewritesTheContextsFile()
+    {
+        var (first, second) = RunTwice(new RoutingGenerator(), c => c.AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+            "namespace Tree.Models { public class NewViewModel { [WindowsRouting.LoaderRoute(\"New\")] public NewViewModel() { } } }",
+            GeneratorTestHelper.ParseOptions)));
+
+        var steps = second.Results.Single().TrackedSteps;
+        steps[TrackingNames.RoutingContextSource].SelectMany(s => s.Outputs)
             .ShouldAllBe(o => o.Reason == IncrementalStepRunReason.Modified);
-        second.GeneratedTrees.Single().ToString().ShouldContain("\"VMX\"");
+        second.GeneratedTrees.Length.ShouldBe(first.GeneratedTrees.Length + 1);
+        second.GeneratedTrees.ShouldContain(t => t.FilePath.Contains("Tree_Models_NewViewModel"));
     }
 
     [Theory]
