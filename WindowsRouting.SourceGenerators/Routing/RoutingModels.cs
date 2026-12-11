@@ -103,12 +103,13 @@ internal sealed record RouteTypeSourceModel(
     public bool Single => Routes.Count == 1;
 }
 
+/// <param name="MethodName">The static method's name, or null for a constructor</param>
 internal sealed record RouteModel(
     string Template,
     string MemberDisplay,
     string ViewModelType,
     RouteMemberKind Kind,
-    string MemberName,
+    string? MethodName,
     EquatableArray<string> MemberParameterTypes,
     EquatableArray<string> ArgumentTypes,
     EquatableArray<SegmentModel> Segments,

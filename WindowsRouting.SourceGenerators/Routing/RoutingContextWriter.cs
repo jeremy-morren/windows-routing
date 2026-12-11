@@ -150,7 +150,7 @@ internal sealed class RoutingContextWriter
         using var _ = _writer.Indent(header);
         _writer.WriteLine($"typeof({route.ViewModelType}),");
         _writer.WriteLine($"{route.Template.ToStringLiteral()},");
-        _writer.WriteLine($"{route.MemberName.ToStringLiteral()},");
+        _writer.WriteLine($"{route.MethodName?.ToStringLiteral() ?? "null"},");
         _writer.WriteLine($"{TypeArray(route.MemberParameterTypes)},");
         _writer.WriteLine($"{TypeArray(route.ArgumentTypes)},");
         _writer.WriteLine($"{SegmentKinds(route)},");
@@ -230,9 +230,9 @@ internal sealed class RoutingContextWriter
             RouteMemberKind.Constructor =>
                 $"static i => {Task}.FromResult<object>(new {route.ViewModelType}({args}))",
             RouteMemberKind.Method =>
-                $"static i => {Task}.FromResult<object>({route.ViewModelType}.{route.MemberName}({args}))",
+                $"static i => {Task}.FromResult<object>({route.ViewModelType}.{route.MethodName}({args}))",
             RouteMemberKind.AsyncMethod =>
-                $"static async i => (object)(await {route.ViewModelType}.{route.MemberName}({args}).ConfigureAwait(false))",
+                $"static async i => (object)(await {route.ViewModelType}.{route.MethodName}({args}).ConfigureAwait(false))",
             _ => throw new ArgumentOutOfRangeException(nameof(route), route.Kind, "Unknown member kind")
         };
     }

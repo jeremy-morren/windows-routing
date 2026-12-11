@@ -44,7 +44,7 @@ internal sealed class RouteModelBuilder
         if (!ValidateMember(out var kind) || !ValidateParameters(out var argumentTypes))
             return routes;
 
-        var memberName = kind == RouteMemberKind.Constructor ? ".ctor" : _member.Name;
+        var methodName = kind == RouteMemberKind.Constructor ? null : _member.Name;
         var memberParameterTypes = _member.Parameters.Select(p => p.Type.ToFullyQualifiedName()).ToEquatableArray();
         var obsoleteDiagnosticIds = GetObsoleteDiagnosticIds();
 
@@ -68,7 +68,7 @@ internal sealed class RouteModelBuilder
                 _display,
                 _viewModel.ToFullyQualifiedName(),
                 kind,
-                memberName,
+                methodName,
                 memberParameterTypes,
                 argumentTypes,
                 segments.Select(s => s.ToModel()).ToEquatableArray(),

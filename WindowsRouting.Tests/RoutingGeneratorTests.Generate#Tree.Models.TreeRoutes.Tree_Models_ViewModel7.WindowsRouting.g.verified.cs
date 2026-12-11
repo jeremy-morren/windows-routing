@@ -27,7 +27,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id}",
-                ".ctor",
+                null,
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
@@ -36,7 +36,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id}/Details",
-                ".ctor",
+                null,
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },
@@ -45,7 +45,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id:range(1,100)}/Edit",
-                ".ctor",
+                null,
                 new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },

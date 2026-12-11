@@ -13,7 +13,7 @@ public sealed class WindowsRoute : IWindowsRoute
     private const BindingFlags MemberFlags =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    private readonly string _memberName;
+    private readonly string? _methodName;
     private readonly Type[] _memberParameters;
     private readonly Type[] _parameterTypes;
     private readonly RouteSegmentKind[] _segments;
@@ -26,7 +26,7 @@ public sealed class WindowsRoute : IWindowsRoute
     /// </summary>
     /// <param name="viewModelType">The view model type the route creates</param>
     /// <param name="template">The route template</param>
-    /// <param name="memberName">The static method name, or <see cref="ConstructorInfo.ConstructorName"/></param>
+    /// <param name="methodName">The static method's name, or <c>null</c> if the route is a constructor</param>
     /// <param name="memberParameters">The member's parameter types, to resolve <see cref="Member"/></param>
     /// <param name="parameterTypes">The types of the <see cref="FromParametersAttribute"/> parameters</param>
     /// <param name="segments">The kind of each template segment</param>
@@ -36,7 +36,7 @@ public sealed class WindowsRoute : IWindowsRoute
     public WindowsRoute(
         Type viewModelType,
         string template,
-        string memberName,
+        string? methodName,
         Type[] memberParameters,
         Type[] parameterTypes,
         RouteSegmentKind[] segments,
@@ -45,7 +45,7 @@ public sealed class WindowsRoute : IWindowsRoute
     {
         ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
         Template = template ?? throw new ArgumentNullException(nameof(template));
-        _memberName = memberName ?? throw new ArgumentNullException(nameof(memberName));
+        _methodName = methodName;
         _memberParameters = memberParameters ?? throw new ArgumentNullException(nameof(memberParameters));
         _parameterTypes = parameterTypes ?? throw new ArgumentNullException(nameof(parameterTypes));
         _segments = segments ?? throw new ArgumentNullException(nameof(segments));
@@ -77,13 +77,14 @@ public sealed class WindowsRoute : IWindowsRoute
 
     private MethodBase ResolveMember()
     {
-        MethodBase? member = _memberName == ConstructorInfo.ConstructorName
+        MethodBase? member = _methodName == null
             ? ViewModelType.GetConstructor(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, _memberParameters, null)
-            : ViewModelType.GetMethod(_memberName, MemberFlags, null, _memberParameters, null);
+            : ViewModelType.GetMethod(_methodName, MemberFlags, null, _memberParameters, null);
         return member ?? throw new InvalidOperationException(
-            $"Member '{_memberName}' of route '{Template}' was not found on '{ViewModelType}'");
+            $"{(_methodName == null ? "Constructor" : $"Method '{_methodName}'")} of route '{Template}' was not found on '{ViewModelType}'");
     }
 
     /// <inheritdoc />
-    public override string ToString() => $"{Template} ({ViewModelType.Name}.{_memberName})";
+    public override string ToString() =>
+        $"{Template} ({ViewModelType.Name}{(_methodName == null ? " constructor" : $".{_methodName}")})";
 }
