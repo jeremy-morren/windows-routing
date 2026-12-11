@@ -2,7 +2,6 @@
     <PropertyGroup>
         <!-- Roslyn loads analyzers as netstandard2.0 -->
         <TargetFramework>netstandard2.0</TargetFramework>
-        <RootNamespace>WindowsRouting.SourceGenerators</RootNamespace>
         <IsRoslynComponent>true</IsRoslynComponent>
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
 
@@ -14,12 +13,6 @@
         <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
-    </ItemGroup>
-
-    <!-- Release tracking for diagnostic IDs (RS2000-RS2008) -->
-    <ItemGroup>
-        <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
-        <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
     </ItemGroup>
 
     <ItemGroup>
