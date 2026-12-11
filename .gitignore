@@ -8,6 +8,7 @@ riderModule.iml
 .vs/
 .idea/
 *.user
+*.swp
 *.DotSettings.user
 
 # Build artifacts

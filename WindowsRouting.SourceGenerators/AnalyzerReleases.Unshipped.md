@@ -13,9 +13,6 @@ WR1003 | WindowsRouting.Factory | Error | Duplicate view model type
 WR1004 | WindowsRouting.Factory | Error | View model must be a reference type
 WR1005 | WindowsRouting.Factory | Error | View model cannot be abstract
 WR1006 | WindowsRouting.Factory | Error | Multiple constructors defined on view model
-WR1007 | WindowsRouting.Factory | Error | Shared state must be a reference type
-WR1008 | WindowsRouting.Factory | Error | Shared state cannot be abstract
-WR1009 | WindowsRouting.Factory | Error | Shared state must have a parameterless constructor
 WR1010 | WindowsRouting.Factory | Error | Incorrect loader method signature
 WR2001 | WindowsRouting.Routing | Error | Routing context must be partial
 WR2002 | WindowsRouting.Routing | Error | Routing context must be a non-generic, top-level class

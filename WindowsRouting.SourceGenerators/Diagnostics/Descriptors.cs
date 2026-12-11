@@ -57,21 +57,6 @@ internal static class Descriptors
         "View model '{0}' from factory '{1}' has multiple public constructors",
         FactoryCategory, DiagnosticSeverity.Error, true);
 
-    public static readonly DiagnosticDescriptor SharedStateNotReferenceType = new(
-        "WR1007", "Shared state must be a reference type",
-        "Shared state '{0}' on view model '{1}' must be a reference type",
-        FactoryCategory, DiagnosticSeverity.Error, true);
-
-    public static readonly DiagnosticDescriptor SharedStateAbstract = new(
-        "WR1008", "Shared state cannot be abstract",
-        "Shared state '{0}' on view model '{1}' cannot be an abstract type",
-        FactoryCategory, DiagnosticSeverity.Error, true);
-
-    public static readonly DiagnosticDescriptor SharedStateNoParameterlessConstructor = new(
-        "WR1009", "Shared state must have a parameterless constructor",
-        "Shared state '{0}' on view model '{1}' has no parameterless constructor",
-        FactoryCategory, DiagnosticSeverity.Error, true);
-
     public static readonly DiagnosticDescriptor IncorrectLoaderSignature = new(
         "WR1010", "Incorrect loader method signature",
         "Loader '{0}' must return Task<T> where T is the view model type",

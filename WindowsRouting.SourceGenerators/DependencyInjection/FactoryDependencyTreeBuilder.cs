@@ -34,7 +34,7 @@ internal class FactoryDependencyTreeBuilder
             return false;
         }
 
-        var viewModels = new List<(ViewModel ViewModel, List<IType> SharedState, List<IType> Services)>();
+        var viewModels = new List<(ViewModel ViewModel, List<IType> Services)>();
 
         var attributes = factory.Attributes.Where(AttributeHelpers.IsReactiveFactoryAttribute).ToArray();
 
@@ -65,20 +65,15 @@ internal class FactoryDependencyTreeBuilder
             }
 
             //Add constructor method
-            if (GetConstructor(factory, vmType, out var constructor)
-                && ProcessMethod(factory, 
-                    constructor.Parameters.ToList(),
-                    out var methodParams,
-                    out var sharedState,
-                    out var services))
+            if (GetConstructor(factory, vmType, out var constructor))
             {
                 var vm = new ConstructorViewModel()
                 {
                     Type = vmType,
-                    MethodParams = methodParams,
+                    MethodParams = GetMethodParameters(factory, constructor.Parameters.ToList(), out var services),
                     Constructor = constructor
                 };
-                viewModels.Add((vm, sharedState, services));
+                viewModels.Add((vm, services));
             }
 
             //Add Load methods
@@ -97,20 +92,13 @@ internal class FactoryDependencyTreeBuilder
                     _log.IncorrectLoaderSignature(method);
                     continue;
                 }
-                if (ProcessMethod(factory, 
-                    method.Parameters.ToList(),
-                    out methodParams,
-                    out sharedState,
-                    out services))
+                var loader = new LoaderViewModel()
                 {
-                    var vm = new LoaderViewModel()
-                    {
-                        Type = vmType,
-                        Method = method,
-                        MethodParams = methodParams,
-                    };
-                    viewModels.Add((vm, sharedState, services));
-                }
+                    Type = vmType,
+                    Method = method,
+                    MethodParams = GetMethodParameters(factory, method.Parameters.ToList(), out var loaderServices),
+                };
+                viewModels.Add((loader, loaderServices));
             }
         }
         
@@ -119,7 +107,6 @@ internal class FactoryDependencyTreeBuilder
             FactoryType = factory,
             ViewModels = viewModels.Select(f => f.ViewModel).ToList(),
             Services = viewModels.SelectMany(f => f.Services).Distinct().ToList(),
-            SharedState = viewModels.SelectMany(f => f.SharedState).Distinct().ToList(),
         };
         return true;
     }
@@ -143,59 +130,23 @@ internal class FactoryDependencyTreeBuilder
         }
     }
 
-    private bool ProcessMethod(IType viewModel,
-        List<IParameter> parameters,
-        out IParameter[] methodParams,
-        out List<IType> sharedState,
-        out List<IType> services)
+    /// <summary>
+    /// Splits a constructor or loader's parameters into the services the factory injects
+    /// (<c>[FromServices]</c>) and the factory method's parameters
+    /// </summary>
+    private static IParameter[] GetMethodParameters(IType factory, List<IParameter> parameters, out List<IType> services)
     {
-        //Services marked with [FromServices]
-        //State marked with [SharedState]
-        
         //TODO: check services are reference types
         services = parameters
             .Where(AttributeHelpers.HasFromServicesAttribute)
             .Select(p => p.Type)
             .ToList();
 
-        var sharedStateParams = parameters
-            .Where(AttributeHelpers.HasSharedStateAttribute)
-            .ToArray();
-
-        var validState = true;
-        foreach (var param in sharedStateParams)
-        {
-            if (!param.Type.IsReferenceType)
-            {
-                _log.StateNotReferenceType(viewModel, param);
-                validState = false;
-                continue;
-            }
-            if (param.Type.IsAbstract)
-            {
-                _log.StateIsAbstractType(viewModel, param);
-                validState = false;
-                continue;
-            }
-            
-            //Ensure it has a parameterless constructor
-            if (!param.Type.Constructors.Any() || param.Type.Constructors.All(c => c.Parameters.Any()))
-            {
-                _log.StateHasNoParameterlessConstructor(viewModel, param);
-                validState = false;
-                continue;
-            }
-        }
-
-        sharedState = sharedStateParams.Select(p => p.Type).ToList();
-
-        methodParams = parameters
+        //The factory itself is passed as 'this', and the cancellation token as 'ct'
+        return parameters
             .Where(p => !AttributeHelpers.HasFromServicesAttribute(p)
-                        && !AttributeHelpers.HasSharedStateAttribute(p)
-                        && !p.Type.Equals(viewModel)
+                        && !p.Type.Equals(factory)
                         && !p.Type.IsCancellationToken())
             .ToArray();
-        
-        return validState;
     }
 }

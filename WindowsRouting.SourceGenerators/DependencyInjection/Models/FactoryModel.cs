@@ -15,14 +15,12 @@ internal sealed record FactoryResult(FactoryModel? Model, EquatableArray<Diagnos
 /// <param name="Namespace">The factory namespace, or null for the global namespace</param>
 /// <param name="TypeNames">The factory name, preceded by the names of its containing types (outermost first)</param>
 /// <param name="Services">Types injected via the factory constructor</param>
-/// <param name="SharedState">Types held as fields, shared between view models</param>
 /// <param name="Methods">The view model factory methods</param>
 internal sealed record FactoryModel(
     string HintName,
     string? Namespace,
     EquatableArray<string> TypeNames,
     EquatableArray<string> Services,
-    EquatableArray<string> SharedState,
     EquatableArray<FactoryMethodModel> Methods);
 
 /// <param name="LoaderMethod">The static <c>Load*</c> method to call; null to call the constructor</param>

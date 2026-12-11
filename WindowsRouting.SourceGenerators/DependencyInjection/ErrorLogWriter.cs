@@ -37,15 +37,6 @@ internal class ErrorLogWriter
     public void MultipleConstructorsDefined(IType factory, IType viewModel) =>
         Report(Descriptors.MultipleConstructors, viewModel.Location, viewModel, factory);
 
-    public void StateNotReferenceType(IType viewModel, IParameter parameter) =>
-        Report(Descriptors.SharedStateNotReferenceType, parameter.Location, parameter.Type, viewModel);
-
-    public void StateIsAbstractType(IType viewModel, IParameter parameter) =>
-        Report(Descriptors.SharedStateAbstract, parameter.Location, parameter.Type, viewModel);
-
-    public void StateHasNoParameterlessConstructor(IType viewModel, IParameter parameter) =>
-        Report(Descriptors.SharedStateNoParameterlessConstructor, parameter.Location, parameter.Type, viewModel);
-
     public void IncorrectLoaderSignature(IMethod method) =>
         Report(Descriptors.IncorrectLoaderSignature, method.Location, method);
 }

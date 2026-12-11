@@ -19,10 +19,4 @@ internal class FactoryDependencyTree
     /// These will be resolved via DI (i.e. constructor)
     /// </summary>
     public required IReadOnlyList<IType> Services { get; init; }
-
-    /// <summary>
-    /// The types that are shared between ViewModels i.e. stateful.
-    /// These are implemented as fields on <see cref="FactoryType"/>
-    /// </summary>
-    public required IReadOnlyList<IType> SharedState { get; init; }
 }

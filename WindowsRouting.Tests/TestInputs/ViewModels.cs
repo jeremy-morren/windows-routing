@@ -16,14 +16,13 @@ namespace Tree.Models
 {
     public record Model(Guid Id);
     
-    public class SharedState { }
+    public class Item { }
     
     public class Service { }  
     
     public class ViewModel1
     {
-        public ViewModel1([SharedState] SharedState sharedState,
-            Model model,
+        public ViewModel1(Model model,
             ViewModel1 owner,
             [FromServices] Service service,
             [FromServices] List<int> values,
@@ -59,8 +58,7 @@ namespace Tree.Models
     
     public class ViewModel2
     {
-        public ViewModel2([SharedStateAttribute] SharedState sharedState,
-            ViewModelFactory factory,
+        public ViewModel2(ViewModelFactory factory,
             [FromServices] Service service,
             [FromServices] IServiceProvider services)
         {
@@ -79,7 +77,7 @@ namespace Tree.Models
     public class ViewModel3
     {
         public ViewModel3(string str,
-            [SharedState] ObservableCollection<SharedState> state,
+            ObservableCollection<Item> items,
             string str2)
         {
         }
@@ -99,7 +97,7 @@ namespace Tree.Models
     
     public class ViewModel4
     {
-        public ViewModel4([SharedState] SharedState state) {}   
+        public ViewModel4() {}   
         
         [LoaderRoute("VM4/{id}/{name}")]
         public static Task<ViewModel4> Load(int id, long name)
@@ -116,7 +114,7 @@ namespace Tree.Models
     
     public class ViewModel5
     {
-        public ViewModel5(ReadOnlyObservableCollection<SharedState> parameter) {}   
+        public ViewModel5(ReadOnlyObservableCollection<Item> parameter) {}   
         
         [LoaderRoute("{Token?}")]
         public static Task<ViewModel5> Load(string token, [FromServices] ViewModel3 service, CancellationToken ct)

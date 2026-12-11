@@ -30,9 +30,6 @@ namespace Tree.Models
         private readonly global::Tree.Models.ViewModel3 _service3;
         private readonly global::System.IServiceProvider _service4;
 
-        private readonly global::Tree.Models.SharedState _state0 = new global::Tree.Models.SharedState();
-        private readonly global::System.Collections.ObjectModel.ObservableCollection<global::Tree.Models.SharedState> _state1 = new global::System.Collections.ObjectModel.ObservableCollection<global::Tree.Models.SharedState>();
-
         [global::System.Diagnostics.DebuggerStepThroughAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
@@ -56,7 +53,7 @@ namespace Tree.Models
         {
             try
             {
-                return new global::Tree.Models.ViewModel1(this._state0, model, owner, this._service0, this._service1, this._service2);
+                return new global::Tree.Models.ViewModel1(model, owner, this._service0, this._service1, this._service2);
             }
             catch (global::System.Exception ex)
             {
@@ -90,7 +87,7 @@ namespace Tree.Models
         {
             try
             {
-                return new global::Tree.Models.ViewModel2(this._state0, this, this._service0, this._service4);
+                return new global::Tree.Models.ViewModel2(this, this._service0, this._service4);
             }
             catch (global::System.Exception ex)
             {
@@ -103,11 +100,11 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        public global::Tree.Models.ViewModel3 ViewModel3(string str, string str2)
+        public global::Tree.Models.ViewModel3 ViewModel3(string str, global::System.Collections.ObjectModel.ObservableCollection<global::Tree.Models.Item> items, string str2)
         {
             try
             {
-                return new global::Tree.Models.ViewModel3(str, this._state1, str2);
+                return new global::Tree.Models.ViewModel3(str, items, str2);
             }
             catch (global::System.Exception ex)
             {
@@ -124,7 +121,7 @@ namespace Tree.Models
         {
             try
             {
-                return new global::Tree.Models.ViewModel4(this._state0);
+                return new global::Tree.Models.ViewModel4();
             }
             catch (global::System.Exception ex)
             {
@@ -137,7 +134,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        public global::Tree.Models.ViewModel5 ViewModel5(global::System.Collections.ObjectModel.ReadOnlyObservableCollection<global::Tree.Models.SharedState> parameter)
+        public global::Tree.Models.ViewModel5 ViewModel5(global::System.Collections.ObjectModel.ReadOnlyObservableCollection<global::Tree.Models.Item> parameter)
         {
             try
             {

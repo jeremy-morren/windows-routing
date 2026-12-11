@@ -51,14 +51,6 @@ internal class FactoryImplementationWriter
         for (var i = 0; i < _model.Services.Count; i++)
             _writer.WriteLine($"private readonly {_model.Services[i]} _service{i};");
 
-        _writer.WriteLine();
-
-        //Create readonly fields for shared state
-        for (var i = 0; i < _model.SharedState.Count; i++)
-        {
-            var type = _model.SharedState[i];
-            _writer.WriteLine($"private readonly {type} _state{i} = new {type}();");
-        }
 
         _writer.WriteLine();
 

@@ -41,14 +41,6 @@ internal class IndentedWriter
     }
     
     /// <summary>
-    /// Increases the indent level by 1
-    /// </summary>
-    public void Push()
-    {
-        CurrentIndentLevel++;
-    }
-    
-    /// <summary>
     /// reduces indent level by 1
     /// </summary>
     public void Pop()
@@ -78,27 +70,6 @@ internal class IndentedWriter
         CurrentIndentLevel++;
     }
     
-    /// <summary>
-    /// Writes a line without indent
-    /// and increases the indent level by 1
-    /// </summary>
-    public void WriteLineWithoutIndentAndPush(string value)
-    {
-        AppendLine(value);
-        CurrentIndentLevel++;
-    }
-    
-    /// <summary>
-    /// Writes a line without indent and reduces the indent level by 1
-    /// </summary>
-    public void WriteRawLineAndPop(string value)
-    {
-        if (CurrentIndentLevel == 0)
-            throw new InvalidOperationException("Indent level is already at 0");
-        AppendLine(value);
-        CurrentIndentLevel--;
-    }
-
     /// <summary>
     /// Writes an indented line and reduces the indent level by 1
     /// </summary>
@@ -183,14 +154,6 @@ internal class IndentedWriter
     public void WriteRawLine(string value)
     {
         AppendLine(value);
-    }
-
-    public void TrimEnd(int numChars)
-    {
-        if (numChars < 0)
-            throw new ArgumentOutOfRangeException(nameof(numChars), numChars,
-                "Value must be greater than or equal to 0");
-        _builder.Length -= numChars;
     }
 
     public override string ToString() => _builder.ToString();

@@ -11,11 +11,9 @@ internal static class FactoryModelBuilder
 {
     public static FactoryModel Create(FactoryDependencyTree tree)
     {
-        //Map of services and shared state to field names
+        //Map of services to field names
         var services = Enumerable.Range(0, tree.Services.Count)
             .ToDictionary(i => tree.Services[i], i => $"this._service{i}");
-        var sharedState = Enumerable.Range(0, tree.SharedState.Count)
-            .ToDictionary(i => tree.SharedState[i], i => $"this._state{i}");
 
         var typeNames = new List<string>();
         for (var t = tree.FactoryType; t != null; t = t.ContainingType)
@@ -39,7 +37,7 @@ internal static class FactoryModelBuilder
             };
 
             var arguments = memberParameters
-                .Select(p => Argument(tree, p, services, sharedState))
+                .Select(p => Argument(tree, p, services))
                 .ToEquatableArray();
 
             return new FactoryMethodModel(loader, vm.Type.CSharpName, vm.Type.Name, parameters, arguments);
@@ -50,14 +48,12 @@ internal static class FactoryModelBuilder
             tree.FactoryType.IsInGlobalNamespace ? null : tree.FactoryType.Namespace,
             typeNames.ToEquatableArray(),
             tree.Services.Select(s => s.CSharpName).ToEquatableArray(),
-            tree.SharedState.Select(s => s.CSharpName).ToEquatableArray(),
             methods.ToEquatableArray());
     }
 
     private static string Argument(FactoryDependencyTree tree,
         IParameter param,
-        Dictionary<IType, string> services,
-        Dictionary<IType, string> sharedState)
+        Dictionary<IType, string> services)
     {
         //If is wrapping factory type, then use 'this'
         if (param.Type.Equals(tree.FactoryType))
@@ -68,9 +64,6 @@ internal static class FactoryModelBuilder
 
         if (AttributeHelpers.HasFromServicesAttribute(param))
             return services[param.Type];
-
-        if (AttributeHelpers.HasSharedStateAttribute(param))
-            return sharedState[param.Type];
 
         //Comes from method parameter
         return param.Name;

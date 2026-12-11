@@ -14,7 +14,6 @@ internal static class KnownNames
     public const string FromServicesAttribute = "FromServicesAttribute";
     public const string FromParametersAttribute = "FromParametersAttribute";
     public const string FromLoaderQueryAttribute = "FromLoaderQueryAttribute";
-    public const string SharedStateAttribute = "SharedStateAttribute";
 
     public const string ObsoleteAttribute = "System.ObsoleteAttribute";
 
