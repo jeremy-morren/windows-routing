@@ -17,6 +17,7 @@ internal sealed class RoutingContextWriter
     private const string Task = "global::System.Threading.Tasks.Task";
     private const string InvariantCulture = "global::System.Globalization.CultureInfo.InvariantCulture";
     private const string NumberStyles = "global::System.Globalization.NumberStyles";
+    private const string BindingFlags = "global::System.Reflection.BindingFlags";
 
     private readonly IndentedWriter _writer = new();
 
@@ -150,12 +151,25 @@ internal sealed class RoutingContextWriter
         using var _ = _writer.Indent(header);
         _writer.WriteLine($"typeof({route.ViewModelType}),");
         _writer.WriteLine($"{route.Template.ToStringLiteral()},");
-        _writer.WriteLine($"{route.MethodName?.ToStringLiteral() ?? "null"},");
-        _writer.WriteLine($"{TypeArray(route.MemberParameterTypes)},");
+        _writer.WriteLine($"{ResolveMember(route)},");
         _writer.WriteLine($"{TypeArray(route.ArgumentTypes)},");
         _writer.WriteLine($"{SegmentKinds(route)},");
         _writer.WriteLine($"{Matches(route)},");
         _writer.WriteLine($"{Create(route)}{end}");
+    }
+
+    /// <summary>
+    /// <c>static () => typeof(VM).GetMethod("Load", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, ...)</c>:
+    /// finds the route's member by reflection, searching only the kind of member it is
+    /// </summary>
+    private static string ResolveMember(RouteModel route)
+    {
+        var access = route.MemberIsPublic ? $"{BindingFlags}.Public" : $"{BindingFlags}.NonPublic";
+        var parameters = TypeArray(route.MemberParameterTypes);
+        return route.MethodName == null
+            ? $"static () => typeof({route.ViewModelType}).GetConstructor({BindingFlags}.Instance | {access}, null, {parameters}, null)"
+            : $"static () => typeof({route.ViewModelType}).GetMethod({route.MethodName.ToStringLiteral()}, " +
+              $"{BindingFlags}.Static | {access} | {BindingFlags}.DeclaredOnly, null, {parameters}, null)";
     }
 
     private static string TypeArray(IReadOnlyList<string> types) =>

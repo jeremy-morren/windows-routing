@@ -27,8 +27,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel4),
                 "VM4/{id}/{name}",
-                "Load",
-                new global::System.Type[] { typeof(int), typeof(long) },
+                static () => typeof(global::Tree.Models.ViewModel4).GetMethod("Load", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(int), typeof(long) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && long.TryParse(s[2], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
@@ -36,8 +35,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel4),
                 "VM4/{id}",
-                "LoadGeneratedStrongId",
-                new global::System.Type[] { typeof(global::Tree.Models.GeneratedStrongId) },
+                static () => typeof(global::Tree.Models.ViewModel4).GetMethod("LoadGeneratedStrongId", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(global::Tree.Models.GeneratedStrongId) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.GeneratedStrongId.TryParse(s[1].ToString(), global::System.Globalization.CultureInfo.InvariantCulture, out _),
@@ -45,8 +43,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel4),
                 "VM4/Span/{id}",
-                "LoadSpanId",
-                new global::System.Type[] { typeof(global::Tree.Models.SpanId) },
+                static () => typeof(global::Tree.Models.ViewModel4).GetMethod("LoadSpanId", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(global::Tree.Models.SpanId) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "Span", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.SpanId.TryParse(s[2], global::System.Globalization.CultureInfo.InvariantCulture, out _),

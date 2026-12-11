@@ -10,11 +10,7 @@ namespace WindowsRouting;
 [PublicAPI]
 public sealed class WindowsRoute : IWindowsRoute
 {
-    private const BindingFlags MemberFlags =
-        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
-
-    private readonly string? _methodName;
-    private readonly Type[] _memberParameters;
+    private readonly Func<MethodBase?> _resolveMember;
     private readonly Type[] _parameterTypes;
     private readonly RouteSegmentKind[] _segments;
     private readonly RouteMatcher _matches;
@@ -26,8 +22,9 @@ public sealed class WindowsRoute : IWindowsRoute
     /// </summary>
     /// <param name="viewModelType">The view model type the route creates</param>
     /// <param name="template">The route template</param>
-    /// <param name="methodName">The static method's name, or <c>null</c> if the route is a constructor</param>
-    /// <param name="memberParameters">The member's parameter types, to resolve <see cref="Member"/></param>
+    /// <param name="member">
+    /// Finds the constructor or static method that creates the view model, searching only where it is declared
+    /// </param>
     /// <param name="parameterTypes">The types of the <see cref="FromParametersAttribute"/> parameters</param>
     /// <param name="segments">The kind of each template segment</param>
     /// <param name="matches">Checks a path against the template</param>
@@ -36,8 +33,7 @@ public sealed class WindowsRoute : IWindowsRoute
     public WindowsRoute(
         Type viewModelType,
         string template,
-        string? methodName,
-        Type[] memberParameters,
+        Func<MethodBase?> member,
         Type[] parameterTypes,
         RouteSegmentKind[] segments,
         RouteMatcher matches,
@@ -45,8 +41,7 @@ public sealed class WindowsRoute : IWindowsRoute
     {
         ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
         Template = template ?? throw new ArgumentNullException(nameof(template));
-        _methodName = methodName;
-        _memberParameters = memberParameters ?? throw new ArgumentNullException(nameof(memberParameters));
+        _resolveMember = member ?? throw new ArgumentNullException(nameof(member));
         _parameterTypes = parameterTypes ?? throw new ArgumentNullException(nameof(parameterTypes));
         _segments = segments ?? throw new ArgumentNullException(nameof(segments));
         _matches = matches ?? throw new ArgumentNullException(nameof(matches));
@@ -61,7 +56,8 @@ public sealed class WindowsRoute : IWindowsRoute
     public string Template { get; }
 
     /// <inheritdoc />
-    public MethodBase Member => _member ??= ResolveMember();
+    public MethodBase Member => TryGetMember() ?? throw new InvalidOperationException(
+        $"The member of route '{Template}' was not found on '{ViewModelType}'");
 
     /// <inheritdoc />
     public IReadOnlyList<Type> ParameterTypes => _parameterTypes;
@@ -75,16 +71,13 @@ public sealed class WindowsRoute : IWindowsRoute
     /// <inheritdoc />
     public Task<object> CreateViewModel(RouteInvocation invocation) => _create(invocation);
 
-    private MethodBase ResolveMember()
-    {
-        MethodBase? member = _methodName == null
-            ? ViewModelType.GetConstructor(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, _memberParameters, null)
-            : ViewModelType.GetMethod(_methodName, MemberFlags, null, _memberParameters, null);
-        return member ?? throw new InvalidOperationException(
-            $"{(_methodName == null ? "Constructor" : $"Method '{_methodName}'")} of route '{Template}' was not found on '{ViewModelType}'");
-    }
+    private MethodBase? TryGetMember() => _member ??= _resolveMember();
 
     /// <inheritdoc />
-    public override string ToString() =>
-        $"{Template} ({ViewModelType.Name}{(_methodName == null ? " constructor" : $".{_methodName}")})";
+    public override string ToString() => TryGetMember() switch
+    {
+        ConstructorInfo => $"{Template} ({ViewModelType.Name} constructor)",
+        { } method => $"{Template} ({ViewModelType.Name}.{method.Name})",
+        null => $"{Template} ({ViewModelType.Name})"
+    };
 }

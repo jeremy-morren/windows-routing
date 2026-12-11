@@ -27,8 +27,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel1),
                 "VM1/{id}",
-                "Create",
-                new global::System.Type[] { typeof(long), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel2), typeof(global::System.Threading.CancellationToken) },
+                static () => typeof(global::Tree.Models.ViewModel1).GetMethod("Create", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(long), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel2), typeof(global::System.Threading.CancellationToken) }, null),
                 new global::System.Type[] { typeof(global::Tree.Models.ViewModel2) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM1", global::System.StringComparison.OrdinalIgnoreCase) && long.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
@@ -36,8 +35,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel1),
                 "VM\"1/{id}",
-                "Create2",
-                new global::System.Type[] { typeof(bool), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::System.Runtime.Serialization.ISerializable), typeof(global::System.Threading.CancellationToken) },
+                static () => typeof(global::Tree.Models.ViewModel1).GetMethod("Create2", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(bool), typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::System.Runtime.Serialization.ISerializable), typeof(global::System.Threading.CancellationToken) }, null),
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM\"1", global::System.StringComparison.OrdinalIgnoreCase) && bool.TryParse(s[1], out _),

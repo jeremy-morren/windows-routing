@@ -27,8 +27,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id}",
-                null,
-                new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
+                static () => typeof(global::Tree.Models.ViewModel7).GetConstructor(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public, null, new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) }, null),
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _),
@@ -36,8 +35,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id}/Details",
-                null,
-                new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
+                static () => typeof(global::Tree.Models.ViewModel7).GetConstructor(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public, null, new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) }, null),
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },
                 static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && global::System.MemoryExtensions.Equals(s[2], "Details", global::System.StringComparison.OrdinalIgnoreCase),
@@ -45,8 +43,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/{id:range(1,100)}/Edit",
-                null,
-                new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) },
+                static () => typeof(global::Tree.Models.ViewModel7).GetConstructor(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public, null, new global::System.Type[] { typeof(int), typeof(string), typeof(global::Tree.Models.Service), typeof(global::System.Runtime.Serialization.ISerializable) }, null),
                 new global::System.Type[] { typeof(global::System.Runtime.Serialization.ISerializable) },
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter, global::WindowsRouting.RouteSegmentKind.Literal },
                 static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && global::WindowsRouting.RouteConstraints.Range(s[1], 1, 100) && int.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _) && global::System.MemoryExtensions.Equals(s[2], "Edit", global::System.StringComparison.OrdinalIgnoreCase),
@@ -54,8 +51,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel7),
                 "VM7/Codes/{code:alpha:regex(^[a-z]{{2}}(x|y)?$)?}",
-                "Code",
-                new global::System.Type[] { typeof(string), typeof(global::Tree.Models.ViewModel4) },
+                static () => typeof(global::Tree.Models.ViewModel7).GetMethod("Code", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(string), typeof(global::Tree.Models.ViewModel4) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM7", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "Codes", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || s[2].IsEmpty || (global::WindowsRouting.RouteConstraints.Alpha(s[2]) && global::WindowsRouting.RouteConstraints.Regex(s[2], "^[a-z]{2}(x|y)?$"))),

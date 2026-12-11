@@ -25,8 +25,7 @@ namespace Tree.Models
         private static global::WindowsRouting.IWindowsRoute Tree_Models_ViewModel2() => new global::WindowsRouting.WindowsRoute(
             typeof(global::Tree.Models.ViewModel2),
             "VM2",
-            "CreateFromRoute",
-            new global::System.Type[] { typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel4), typeof(global::System.Threading.CancellationToken) },
+            static () => typeof(global::Tree.Models.ViewModel2).GetMethod("CreateFromRoute", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel4), typeof(global::System.Threading.CancellationToken) }, null),
             new global::System.Type[] { typeof(global::Tree.Models.ViewModel3) },
             new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal },
             static s => s.Length == 1 && global::System.MemoryExtensions.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),

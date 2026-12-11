@@ -31,8 +31,7 @@ public class WindowsRouterTests
         Func<RouteInvocation, object>? create = null) =>
         new(typeof(object),
             template,
-            "Load",
-            [],
+            static () => typeof(object).GetConstructor(Type.EmptyTypes),
             [],
             segments,
             matches,

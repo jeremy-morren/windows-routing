@@ -69,6 +69,7 @@ internal sealed class RouteModelBuilder
                 _viewModel.ToFullyQualifiedName(),
                 kind,
                 methodName,
+                _member.DeclaredAccessibility == Accessibility.Public,
                 memberParameterTypes,
                 argumentTypes,
                 segments.Select(s => s.ToModel()).ToEquatableArray(),

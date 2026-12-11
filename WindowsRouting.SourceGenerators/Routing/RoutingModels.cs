@@ -104,12 +104,14 @@ internal sealed record RouteTypeSourceModel(
 }
 
 /// <param name="MethodName">The static method's name, or null for a constructor</param>
+/// <param name="MemberIsPublic">Whether the member is public: reflection finds it with <c>BindingFlags.Public</c>, otherwise <c>NonPublic</c></param>
 internal sealed record RouteModel(
     string Template,
     string MemberDisplay,
     string ViewModelType,
     RouteMemberKind Kind,
     string? MethodName,
+    bool MemberIsPublic,
     EquatableArray<string> MemberParameterTypes,
     EquatableArray<string> ArgumentTypes,
     EquatableArray<SegmentModel> Segments,

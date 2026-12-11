@@ -27,8 +27,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),
                 "{Token?}",
-                "Load",
-                new global::System.Type[] { typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::System.Threading.CancellationToken) },
+                static () => typeof(global::Tree.Models.ViewModel5).GetMethod("Load", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(string), typeof(global::Tree.Models.ViewModel3), typeof(global::System.Threading.CancellationToken) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Parameter },
                 static s => (s.Length == 1 || s.Length == 0),
@@ -36,8 +35,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),
                 "VM5/{Param2}/{Token?}",
-                "Load",
-                new global::System.Type[] { typeof(string), typeof(string) },
+                static () => typeof(global::Tree.Models.ViewModel5).GetMethod("Load", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(string), typeof(string) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Parameter, global::WindowsRouting.RouteSegmentKind.Parameter },
                 static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase),
@@ -45,8 +43,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),
                 "VM5/{Param?}",
-                "Load",
-                new global::System.Type[] { typeof(uint?) },
+                static () => typeof(global::Tree.Models.ViewModel5).GetMethod("Load", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(uint?) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => (s.Length == 2 || s.Length == 1) && global::System.MemoryExtensions.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 1 || s[1].IsEmpty || uint.TryParse(s[1], global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out _)),
@@ -54,8 +51,7 @@ namespace Tree.Models
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),
                 "VM5/StrongId/{id?}",
-                "LoadStrongId",
-                new global::System.Type[] { typeof(global::Tree.Models.StrongId?) },
+                static () => typeof(global::Tree.Models.ViewModel5).GetMethod("LoadStrongId", global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.DeclaredOnly, null, new global::System.Type[] { typeof(global::Tree.Models.StrongId?) }, null),
                 global::System.Array.Empty<global::System.Type>(),
                 new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.Literal, global::WindowsRouting.RouteSegmentKind.ConstrainedParameter },
                 static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "StrongId", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || s[2].IsEmpty || global::Tree.Models.StrongId.TryParse(s[2].ToString(), global::System.Globalization.CultureInfo.InvariantCulture, out _)),
