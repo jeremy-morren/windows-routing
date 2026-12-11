@@ -14,7 +14,10 @@
       so consuming code can apply them and the declaring assembly reaches the consumer's output and travels
       on to anything referencing it. Reading an attribute back reflectively loads that assembly, so this
       is a runtime dependency and must not be made private.
-    * The generator is built without the consumer's Platform or RuntimeIdentifier to work with MSIX publish
+    * The generator is built for AnyCPU, without the consumer's RuntimeIdentifier, to work with MSIX publish.
+      Platform is set to AnyCPU rather than removed: a solution build passes Platform=AnyCPU to the generator
+      too, so both are one configuration, built once. With Platform removed they were two configurations
+      compiling to the same output, at the same time (CS2012: file in use).
 -->
 <Project>
 
@@ -22,7 +25,8 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)WindowsRouting.SourceGenerators\WindowsRouting.SourceGenerators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
-                      GlobalPropertiesToRemove="Platform;PlatformTarget;RuntimeIdentifier;RuntimeIdentifiers;SelfContained" />
+                      SetPlatform="Platform=AnyCPU"
+                      GlobalPropertiesToRemove="PlatformTarget;RuntimeIdentifier;RuntimeIdentifiers;SelfContained" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)WindowsRouting\WindowsRouting.csproj" />
   </ItemGroup>
 
