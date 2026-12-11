@@ -73,6 +73,11 @@ public class RoutingDiagnosticsTests
     [InlineData("Items/{id?}", "int? id", "Items", "")]
     [InlineData("Items/{id?}", "string id", "Items/{id}", "string id")]
     [InlineData("{id?}", "string id", "{id}", "string id")]
+    //Constraints: a type constraint on a string is the same as that type; order, case and spacing do not matter
+    [InlineData("Items/{id:int}", "string id", "Items/{id}", "int id")]
+    [InlineData("Items/{id:int}", "int id", "Items/{id}", "int id")]
+    [InlineData("Items/{a:alpha:minlength(2)}", "string a", "Items/{b:MINLENGTH( 2 ):Alpha}", "string b")]
+    [InlineData("Items/{id:int?}", "string? id", "Items/{id}", "int id")]
     public void DuplicateRoutesAreErrors(string template1, string parameters1, string template2, string parameters2)
     {
         var run = Run(TwoRoutes(template1, parameters1, template2, parameters2));
@@ -97,6 +102,11 @@ public class RoutingDiagnosticsTests
     //Different lengths
     [InlineData("Items/{id}", "int id", "Items/{id}/Edit", "int id")]
     [InlineData("Items/{id?}", "int? id", "Items/{id}/Edit", "int id")]
+    //Constraints
+    [InlineData("Items/{id:alpha}", "string id", "Items/{id}", "string id")]
+    [InlineData("Items/{id:int}", "OrderId id", "Items/{id}", "OrderId id")]
+    [InlineData("Items/{id:min(1)}", "int id", "Items/{id:min(2)}", "int id")]
+    [InlineData("Items/{id:int}", "string id", "Items/{id:long}", "string id")]
     public void DifferentRoutesAreNotDuplicates(string template1, string parameters1, string template2, string parameters2)
     {
         var run = Run(TwoRoutes(template1, parameters1, template2, parameters2));
@@ -276,8 +286,21 @@ public class RoutingDiagnosticsTests
     [InlineData("VM/{id}/{name}", "int id", "WR3013")]
     [InlineData("VM", "[FromLoaderQuery] int id", "WR3014")]
     [InlineData("VM", "[FromParameters] IWindow a, [FromParameters] IWindow b", "WR3015")]
-    [InlineData("VM/{id:int}", "int id", "WR3018")]
     [InlineData("VM/{id", "int id", "WR3018")]
+    [InlineData("VM/{id:}", "int id", "WR3018")]
+    [InlineData("VM/{id:int(}", "int id", "WR3018")]
+    [InlineData("VM/{id?:int}", "int? id", "WR3018")]
+    [InlineData("VM/{id:foo}", "int id", "WR3019")]
+    [InlineData("VM/{id:int(5)}", "int id", "WR3020")]
+    [InlineData("VM/{id:min}", "int id", "WR3020")]
+    [InlineData("VM/{id:min(a)}", "int id", "WR3020")]
+    [InlineData("VM/{id:length(-1)}", "string id", "WR3020")]
+    [InlineData("VM/{id:length(1,2,3)}", "string id", "WR3020")]
+    [InlineData("VM/{id:range(5,1)}", "int id", "WR3020")]
+    [InlineData("VM/{id:regex([)}", "string id", "WR3020")]
+    [InlineData("VM/{id:guid}", "int id", "WR3021")]
+    [InlineData("VM/{id:int}", "long id", "WR3021")]
+    [InlineData("VM/{id:int?}", "global::System.DateTime? id", "WR3021")]
     public void InvalidParameters(string template, string parameters, string id)
     {
         Diagnostics($$"""
@@ -355,6 +378,39 @@ public class RoutingDiagnosticsTests
             """);
         run.Diagnostics.ShouldBeEmpty();
         run.OutputErrors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("{id:int}", "int id")]
+    [InlineData("{id:int}", "string id")]
+    [InlineData("{id:int}", "OrderId id")]
+    [InlineData("{id:int?}", "OrderId? id")]
+    [InlineData("{id:min(1):max(10)}", "int id")]
+    [InlineData("{id:range(-5,5)}", "long id")]
+    [InlineData("{name:alpha:minlength(2):maxlength(8)}", "string name")]
+    [InlineData("{code:length(3)}", "string code")]
+    [InlineData("{code:length(2,4)?}", "string? code")]
+    [InlineData("{code:regex(^[0-9]{{3}}(-[0-9]+)?$)}", "string code")] //Parentheses, ")?" and doubled braces
+    [InlineData("{when:datetime}", "global::System.DateTime when")]
+    [InlineData("{id:guid}", "global::System.Guid id")]
+    [InlineData("{flag:bool:required}", "bool flag")]
+    [InlineData("{file:file}", "string file")]
+    [InlineData("{path:nonfile}", "string path")]
+    [InlineData("{amount:decimal}", "decimal amount")]
+    [InlineData("{ratio:double}", "string ratio")]
+    [InlineData("{ratio:float}", "float ratio")]
+    public void ValidConstraintsCompile(string segment, string parameter)
+    {
+        var run = Run($$"""
+            public class VM
+            {
+                [LoaderRoute("VM/{{segment}}")]
+                public VM({{parameter}}) { }
+            }
+            """);
+        run.Diagnostics.ShouldBeEmpty();
+        run.OutputErrors.ShouldBeEmpty();
+        run.GeneratedCodeDiagnostics.ShouldBeEmpty();
     }
 
     #endregion

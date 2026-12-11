@@ -39,3 +39,6 @@ WR3015 | WindowsRouting.Routing | Error | Duplicate [FromParameters] type
 WR3016 | WindowsRouting.Routing | Error | Too many [FromParameters] parameters
 WR3017 | WindowsRouting.Routing | Error | Duplicate route
 WR3018 | WindowsRouting.Routing | Error | Invalid route segment
+WR3019 | WindowsRouting.Routing | Error | Unknown route constraint
+WR3020 | WindowsRouting.Routing | Error | Invalid route constraint arguments
+WR3021 | WindowsRouting.Routing | Error | Route constraint does not match parameter type

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using WindowsRouting.SourceGenerators.Diagnostics;
 using WindowsRouting.SourceGenerators.Framework;
@@ -11,13 +10,6 @@ namespace WindowsRouting.SourceGenerators.Routing;
 /// </summary>
 internal sealed class RouteModelBuilder
 {
-    /// <summary>
-    /// Matches a route parameter in the form of {Name}. An optional ? can be added at the end
-    /// </summary>
-    private static readonly Regex RouteParameterRegex = new(
-        @"^{(?<Name>\w+)(?<Optional>\??)}$",
-        RegexOptions.Singleline | RegexOptions.CultureInvariant);
-
     private readonly IMethodSymbol _member;
     private readonly INamedTypeSymbol _viewModel;
     private readonly string _display;
@@ -54,6 +46,7 @@ internal sealed class RouteModelBuilder
 
         var memberName = kind == RouteMemberKind.Constructor ? ".ctor" : _member.Name;
         var memberParameterTypes = _member.Parameters.Select(p => p.Type.ToFullyQualifiedName()).ToEquatableArray();
+        var obsoleteDiagnosticIds = GetObsoleteDiagnosticIds();
 
         var ordered = attributes
             .Select(a => (Attribute: a, Syntax: a.ApplicationSyntaxReference))
@@ -79,9 +72,38 @@ internal sealed class RouteModelBuilder
                 memberParameterTypes,
                 argumentTypes,
                 segments.Select(s => s.ToModel()).ToEquatableArray(),
-                arguments.ToEquatableArray()), location));
+                arguments.ToEquatableArray(),
+                obsoleteDiagnosticIds), location));
         }
         return routes;
+    }
+
+    /// <summary>
+    /// The custom diagnostic IDs (<c>[Obsolete(DiagnosticId = ...)]</c>) of the obsolete symbols the generated code uses:
+    /// the member, the types containing it and its parameter types. The plain obsolete warnings (CS0612, CS0618) are
+    /// disabled for every generated file.
+    /// </summary>
+    private EquatableArray<string> GetObsoleteDiagnosticIds()
+    {
+        var symbols = new List<ISymbol>();
+        for (ISymbol? s = _member; s != null; s = s.ContainingType)
+            symbols.Add(s);
+        foreach (var p in _member.Parameters)
+        {
+            var type = p.Type.IsNullableValueType(out var underlying) ? underlying : p.Type;
+            for (ISymbol? s = type; s != null; s = s.ContainingType)
+                symbols.Add(s);
+        }
+
+        return symbols
+            .SelectMany(s => s.GetAttributes())
+            .Where(a => a.AttributeClass?.ToDisplayString() == KnownNames.ObsoleteAttribute)
+            .SelectMany(a => a.NamedArguments)
+            .Where(a => a.Key == "DiagnosticId" && a.Value.Value is string { Length: > 0 })
+            .Select(a => (string)a.Value.Value!)
+            .Distinct()
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToEquatableArray();
     }
 
     private bool ValidateMember(out RouteMemberKind kind)
@@ -182,17 +204,32 @@ internal sealed class RouteModelBuilder
         for (var i = 0; i < split.Length; i++)
         {
             var text = split[i];
-            var match = RouteParameterRegex.Match(text);
-            if (match.Success)
+            if (TryParseParameter(text, out var name, out var optional, out var constraints))
             {
-                var name = match.Groups["Name"].Value;
-                var optional = match.Groups["Optional"].Length > 0;
                 if (optional && i != split.Length - 1)
                 {
                     Report(Descriptors.OptionalRouteParameterNotLast, location, name, template);
                     valid = false;
                 }
-                segments.Add(new Segment(name, isParameter: true, optional));
+                var segment = new Segment(name, isParameter: true, optional);
+                foreach (var (constraintName, arguments) in constraints)
+                {
+                    if (!KnownConstraints.ByName.TryGetValue(constraintName, out var known))
+                    {
+                        Report(Descriptors.UnknownRouteConstraint, location, name, template, constraintName, KnownConstraints.Names);
+                        valid = false;
+                    }
+                    else if (!KnownConstraints.TryParseArguments(known, arguments, out var normalized, out var error))
+                    {
+                        Report(Descriptors.InvalidRouteConstraintArguments, location, known.Name, name, template, error);
+                        valid = false;
+                    }
+                    else
+                    {
+                        segment.Constraints.Add(new ConstraintModel(known.Name, known.Method, known.Type, normalized.ToEquatableArray()));
+                    }
+                }
+                segments.Add(segment);
             }
             else if (text.IndexOfAny(['{', '}']) >= 0)
             {
@@ -217,6 +254,71 @@ internal sealed class RouteModelBuilder
         return valid;
     }
 
+    /// <summary>
+    /// Parses a parameter segment as ASP.NET Core does: <c>{name}</c>, <c>{name?}</c>, <c>{name:constraint}</c>,
+    /// <c>{name:constraint(arguments):constraint?}</c>
+    /// </summary>
+    /// <remarks>
+    /// A constraint's arguments end at the first <c>)</c> followed by <c>:</c>, or by <c>?</c> or nothing at the end,
+    /// so a regular expression may contain parentheses. Braces in arguments may be doubled, as ASP.NET Core requires:
+    /// <c>{code:regex(^\d{{3}}$)}</c>.
+    /// </remarks>
+    internal static bool TryParseParameter(string text,
+        out string name,
+        out bool optional,
+        out List<(string Name, string? Arguments)> constraints)
+    {
+        name = "";
+        optional = false;
+        constraints = [];
+        if (text.Length < 3 || text[0] != '{' || text[text.Length - 1] != '}')
+            return false;
+
+        var inner = text.Substring(1, text.Length - 2);
+        var i = 0;
+        while (i < inner.Length && (char.IsLetterOrDigit(inner[i]) || inner[i] == '_'))
+            i++;
+        if (i == 0)
+            return false;
+        name = inner.Substring(0, i);
+
+        while (i < inner.Length && inner[i] == ':')
+        {
+            var start = ++i;
+            while (i < inner.Length && char.IsLetterOrDigit(inner[i]))
+                i++;
+            if (i == start)
+                return false;
+            var constraint = inner.Substring(start, i - start);
+
+            string? arguments = null;
+            if (i < inner.Length && inner[i] == '(')
+            {
+                var close = -1;
+                for (var j = i + 1; j < inner.Length && close < 0; j++)
+                {
+                    if (inner[j] != ')')
+                        continue;
+                    var remaining = inner.Length - j - 1;
+                    if (remaining == 0 || inner[j + 1] == ':' || (remaining == 1 && inner[j + 1] == '?'))
+                        close = j;
+                }
+                if (close < 0)
+                    return false;
+                arguments = inner.Substring(i + 1, close - i - 1).Replace("{{", "{").Replace("}}", "}");
+                i = close + 1;
+            }
+            constraints.Add((constraint, arguments));
+        }
+
+        if (i < inner.Length && inner[i] == '?')
+        {
+            optional = true;
+            i++;
+        }
+        return i == inner.Length;
+    }
+
     private bool TryBindArguments(string template, LocationInfo? location, List<Segment> segments, out List<ArgumentModel> arguments)
     {
         arguments = [];
@@ -236,7 +338,9 @@ internal sealed class RouteModelBuilder
             }
             if (p.HasWindowsRoutingAttribute(KnownNames.FromServicesAttribute))
             {
-                arguments.Add(new ArgumentModel(ArgumentKind.Service, type, p.Name));
+                //A nullable class or interface is optional. Value types (e.g. int?) are not: GetService needs a class.
+                var optional = p.Type is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.Annotated };
+                arguments.Add(new ArgumentModel(optional ? ArgumentKind.OptionalService : ArgumentKind.Service, type, p.Name));
                 continue;
             }
             if (p.GetWindowsRoutingAttribute(KnownNames.FromLoaderQueryAttribute) is { } query)
@@ -256,7 +360,7 @@ internal sealed class RouteModelBuilder
                 continue;
             }
             segments[index].Matched = true;
-            if (!TryBindSegment(p, segments[index]))
+            if (!TryBindSegment(p, segments[index], template))
             {
                 valid = false;
                 continue;
@@ -272,7 +376,25 @@ internal sealed class RouteModelBuilder
         return valid;
     }
 
-    private bool TryBindSegment(IParameterSymbol p, Segment segment)
+    private bool TryBindSegment(IParameterSymbol p, Segment segment, string template)
+    {
+        if (!TryBindSegmentType(p, segment))
+            return false;
+
+        //A type constraint (e.g. :int) may narrow a string or another IParsable type, but on a parameter that is
+        //itself one of the constraint types it must be that type: {id:guid} on an int could never match
+        if (segment.ParseType != null && KnownConstraints.Types.Contains(segment.ParseType))
+        {
+            foreach (var c in segment.Constraints.Where(c => c.Type != null && c.Type != segment.ParseType))
+            {
+                Report(Descriptors.RouteConstraintTypeMismatch, Location(p), c.Name, p.Name, template, p.Type.ToDisplayString());
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private bool TryBindSegmentType(IParameterSymbol p, Segment segment)
     {
         var type = p.Type;
         if (type.SpecialType == SpecialType.System_String)
@@ -367,6 +489,8 @@ internal sealed class RouteModelBuilder
 
         public string? ParseType { get; set; }
 
-        public SegmentModel ToModel() => new(Name, Kind, ParseType, Optional);
+        public List<ConstraintModel> Constraints { get; } = [];
+
+        public SegmentModel ToModel() => new(Name, Kind, ParseType, Optional, Constraints.ToEquatableArray());
     }
 }

@@ -166,9 +166,13 @@ namespace Tree.Models
     {
         [LoaderRoute("VM7/{id}")]
         [LoaderRoute("VM7/{id}/Details")]
+        [LoaderRoute("VM7/{id:range(1,100)}/Edit")]
         public ViewModel7(int id, [FromLoaderQuery] string? name, [FromServices] Service service, [FromParameters] ISerializable owner)
         {
         }
+
+        [LoaderRoute("VM7/Codes/{code:alpha:regex(^[a-z]{{2}}(x|y)?$)?}")]
+        public static ViewModel7 Code(string? code, [FromServices] ViewModel4? optional) => throw new NotImplementedException();
     }
 
     [WindowsRoutingContext]

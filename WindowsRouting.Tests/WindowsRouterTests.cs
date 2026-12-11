@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -39,11 +40,11 @@ public class WindowsRouterTests
 
     private static readonly WindowsRoute ItemById = Route("Items/{id}",
         s => s.Length == 2 && s[0] == "Items" && int.TryParse(s[1], out _),
-        [RouteSegmentKind.Literal, RouteSegmentKind.TypedParameter]);
+        [RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
 
     private static readonly WindowsRoute ItemByName = Route("Items/{name}",
         s => s.Length == 2 && s[0] == "Items",
-        [RouteSegmentKind.Literal, RouteSegmentKind.StringParameter]);
+        [RouteSegmentKind.Literal, RouteSegmentKind.Parameter]);
 
     private static readonly WindowsRoute NewItem = Route("Items/new",
         s => s.Length == 2 && s[0] == "Items" && s[1] == "new",
@@ -51,7 +52,7 @@ public class WindowsRouterTests
 
     private static readonly WindowsRoute Catchall = Route("{page}",
         s => s.Length == 1,
-        [RouteSegmentKind.StringParameter]);
+        [RouteSegmentKind.Parameter]);
 
     private static async Task<object?> Create(WindowsRouter router, string path) =>
         (await router.CreateViewModel(path, Services, default))?.ViewModel;
@@ -72,10 +73,58 @@ public class WindowsRouterTests
     [Fact]
     public async Task EquallySpecificRoutesAreAmbiguous()
     {
-        var other = Route("Items/{key}", s => s.Length == 2, [RouteSegmentKind.Literal, RouteSegmentKind.StringParameter]);
-        var router = new WindowsRouter(new Context(ItemByName, other));
-        (await Create(router, "Items/abc")).ShouldBeNull();
-        router.GetViewModelType("Items/abc").ShouldBeNull();
+        //As ASP.NET Core's DefaultEndpointSelector: an AmbiguousMatchException listing the matches
+        var other = Route("Items/{key}", s => s.Length == 2, [RouteSegmentKind.Literal, RouteSegmentKind.Parameter]);
+        var router = new WindowsRouter(new Context(ItemByName, other, Catchall));
+
+        var e = await Should.ThrowAsync<AmbiguousMatchException>(() => Create(router, "Items/abc"));
+        e.Message.ShouldContain("Items/{name}");
+        e.Message.ShouldContain("Items/{key}");
+        Should.Throw<AmbiguousMatchException>(() => router.Match("Items/abc"));
+        Should.Throw<AmbiguousMatchException>(() => router.GetViewModelType("Items/abc"));
+    }
+
+    [Fact]
+    public void AmbiguityOnlyAmongTheMostSpecific()
+    {
+        //Equally specific routes below the winner are not ambiguous
+        var other = Route("Items/{key}", s => s.Length == 2, [RouteSegmentKind.Literal, RouteSegmentKind.Parameter]);
+        var router = new WindowsRouter(new Context(ItemByName, other, ItemById));
+        router.Match("Items/5").ShouldBe(ItemById);
+    }
+
+    /// <summary>
+    /// The first segment that differs decides, as in ASP.NET Core's route precedence,
+    /// even when the loser has more literals after it
+    /// </summary>
+    [Theory]
+    [InlineData(new[] { RouteSegmentKind.Literal, RouteSegmentKind.Parameter, RouteSegmentKind.Parameter },
+        new[] { RouteSegmentKind.Parameter, RouteSegmentKind.Literal, RouteSegmentKind.Literal })]
+    [InlineData(new[] { RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter },
+        new[] { RouteSegmentKind.Literal, RouteSegmentKind.Parameter })]
+    [InlineData(new[] { RouteSegmentKind.ConstrainedParameter, RouteSegmentKind.Parameter },
+        new[] { RouteSegmentKind.Parameter, RouteSegmentKind.ConstrainedParameter })]
+    [InlineData(new[] { RouteSegmentKind.Literal }, new[] { RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter })]
+    [InlineData(new[] { RouteSegmentKind.Literal }, new[] { RouteSegmentKind.Literal, RouteSegmentKind.Literal })]
+    public void FirstDifferingSegmentDecides(RouteSegmentKind[] winner, RouteSegmentKind[] loser)
+    {
+        var w = Route("Winner", _ => true, winner);
+        var l = Route("Loser", _ => true, loser);
+        WindowsRouter.CompareSpecificity(w, l).ShouldBeLessThan(0);
+        WindowsRouter.CompareSpecificity(l, w).ShouldBeGreaterThan(0);
+        new WindowsRouter(new Context(l, w)).Match("any").ShouldBe(w);
+    }
+
+    [Fact]
+    public void OmittedOptionalSegmentLosesToShorterRoute()
+    {
+        //Search/{page?} and Search in different contexts: Search is the more specific, as in ASP.NET Core
+        var search = Route("Search", s => s is ["Search"], [RouteSegmentKind.Literal]);
+        var paged = Route("Search/{page?}", s => s.Length is 1 or 2 && s[0] == "Search",
+            [RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
+        var router = new WindowsRouter(new Context(paged), new OtherContext(search));
+        router.Match("Search").ShouldBe(search);
+        router.Match("Search/2").ShouldBe(paged);
     }
 
     [Fact]

@@ -50,7 +50,8 @@ internal sealed record RouteModel(
     EquatableArray<string> MemberParameterTypes,
     EquatableArray<string> ArgumentTypes,
     EquatableArray<SegmentModel> Segments,
-    EquatableArray<ArgumentModel> Arguments)
+    EquatableArray<ArgumentModel> Arguments,
+    EquatableArray<string> ObsoleteDiagnosticIds)
 {
     /// <summary>
     /// Keys identifying the paths the route matches: two routes sharing a key collide.
@@ -98,23 +99,66 @@ internal enum SegmentKind
 /// <param name="Kind">The segment kind</param>
 /// <param name="ParseType">The type parsed from the segment (the underlying type, for nullable value types)</param>
 /// <param name="Optional">Whether the segment is an optional parameter (always the last)</param>
-internal sealed record SegmentModel(string Value, SegmentKind Kind, string? ParseType, bool Optional)
+/// <param name="Constraints">The explicit constraints, e.g. <c>{id:min(1)}</c></param>
+internal sealed record SegmentModel(
+    string Value,
+    SegmentKind Kind,
+    string? ParseType,
+    bool Optional,
+    EquatableArray<ConstraintModel> Constraints)
 {
     /// <summary>
-    /// Literals match case-insensitively; parameters by type, so <c>{id}</c> as an <c>int</c> and <c>{name}</c> as a <c>string</c> differ
+    /// Whether the segment is a parameter with a constraint, explicit or inferred from its type
     /// </summary>
-    public string MatchKey => Kind switch
+    public bool IsConstrained => Kind is SegmentKind.Primitive or SegmentKind.Parsable || Constraints.Count > 0;
+
+    /// <summary>
+    /// Literals match case-insensitively. Parameters match by the checks made on them: the parameter type, then the
+    /// constraints. So <c>{id}</c> as an <c>int</c> and <c>{name}</c> as a <c>string</c> differ, and <c>{id:int}</c>
+    /// as a <c>string</c> is the same as <c>{id}</c> as an <c>int</c>.
+    /// </summary>
+    public string MatchKey
     {
-        SegmentKind.Literal => $"L:{Value.ToUpperInvariant()}",
-        SegmentKind.String => "P:string",
-        _ => $"P:{ParseType}"
-    };
+        get
+        {
+            if (Kind == SegmentKind.Literal)
+                return $"L:{Value.ToUpperInvariant()}";
+
+            var checks = new SortedSet<string>(StringComparer.Ordinal);
+            if (ParseType != null)
+                checks.Add(ParseType);
+            foreach (var c in Constraints)
+                checks.Add(c.MatchKey);
+            return checks.Count == 0 ? "P:string" : $"P:{string.Join("&", checks)}";
+        }
+    }
+}
+
+/// <param name="Name">The constraint name, in lower case</param>
+/// <param name="Method">The <c>WindowsRouting.RouteConstraints</c> method that checks it</param>
+/// <param name="Type">For a type constraint, the type it requires</param>
+/// <param name="Arguments">The normalized arguments</param>
+internal sealed record ConstraintModel(string Name, string Method, string? Type, EquatableArray<string> Arguments)
+{
+    /// <summary>
+    /// A type constraint is keyed by its type, so <c>{id:int}</c> on a <c>string</c> matches <c>{id}</c> on an <c>int</c>
+    /// </summary>
+    public string MatchKey => Type ?? (Arguments.Count == 0 ? Name : $"{Name}({string.Join(",", Arguments)})");
 }
 
 internal enum ArgumentKind
 {
     CancellationToken,
+
+    /// <summary>
+    /// A required service: <c>GetRequiredService</c>
+    /// </summary>
     Service,
+
+    /// <summary>
+    /// A nullable reference type service: <c>GetService</c>, null if not registered
+    /// </summary>
+    OptionalService,
     Parameter,
     Query,
     Segment,

@@ -11,9 +11,11 @@ internal sealed class RoutingContextWriter
     private const string IRoute = "global::WindowsRouting.IWindowsRoute";
     private const string IContext = "global::WindowsRouting.IWindowsRoutingContext";
     private const string SegmentKindType = "global::WindowsRouting.RouteSegmentKind";
+    private const string Constraints = "global::WindowsRouting.RouteConstraints";
     private const string Type = "global::System.Type";
     private const string Task = "global::System.Threading.Tasks.Task";
     private const string InvariantCulture = "global::System.Globalization.CultureInfo.InvariantCulture";
+    private const string NumberStyles = "global::System.Globalization.NumberStyles";
     private const string RoutesField = "__WindowsRouting_Routes";
 
     private readonly IndentedWriter _writer = new();
@@ -29,7 +31,12 @@ internal sealed class RoutingContextWriter
 
     private void WriteContext(ContextModel context, IReadOnlyList<RouteModel> routes)
     {
-        _writer.WriteFileHeader("disable", usingLogging: false);
+        var obsoleteDiagnosticIds = routes
+            .SelectMany(r => r.ObsoleteDiagnosticIds)
+            .Distinct()
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
+        _writer.WriteFileHeader("disable", obsoleteDiagnosticIds, usingLogging: false);
 
         if (context.Namespace != null)
         {
@@ -74,19 +81,18 @@ internal sealed class RoutingContextWriter
 
     private static string SegmentKinds(RouteModel route)
     {
-        var kinds = route.Segments.Select(s => s.Kind switch
-        {
-            SegmentKind.Literal => "Literal",
-            SegmentKind.String => "StringParameter",
-            _ => "TypedParameter"
-        });
+        var kinds = route.Segments.Select(s =>
+            s.Kind == SegmentKind.Literal ? "Literal" :
+            s.IsConstrained ? "ConstrainedParameter" :
+            "Parameter");
         return route.Segments.Count == 0
             ? $"global::System.Array.Empty<{SegmentKindType}>()"
             : $"new {SegmentKindType}[] {{ {string.Join(", ", kinds.Select(k => $"{SegmentKindType}.{k}"))} }}";
     }
 
     /// <summary>
-    /// <c>static s => s.Length == 2 &amp;&amp; string.Equals(s[0], "VM", ...) &amp;&amp; int.TryParse(s[1], out _)</c>
+    /// <c>static s => s.Length == 2 &amp;&amp; string.Equals(s[0], "VM", ...) &amp;&amp; int.TryParse(s[1], out _)</c>:
+    /// the explicit constraints, then the parameter type
     /// </summary>
     private static string Matches(RouteModel route)
     {
@@ -108,15 +114,18 @@ internal sealed class RoutingContextWriter
                     clauses.Add($"string.Equals(s[{i}], {segment.Value.ToStringLiteral()}, global::System.StringComparison.OrdinalIgnoreCase)");
                     break;
                 case SegmentKind.String:
-                    break; //Anything matches
                 case SegmentKind.Primitive:
                 case SegmentKind.Parsable:
-                    var tryParse = segment.Kind == SegmentKind.Parsable
-                        ? $"{segment.ParseType}.TryParse(s[{i}], {InvariantCulture}, out _)"
-                        : $"{segment.ParseType}.TryParse(s[{i}], out _)";
+                    var value = $"s[{i}]";
+                    var checks = segment.Constraints.Select(c => Constraint(c, value)).ToList();
+                    if (segment.Kind != SegmentKind.String)
+                        checks.Add($"{segment.ParseType}.TryParse({string.Join(", ", [value, ..ParseArguments(segment), "out _"])})");
+                    if (checks.Count == 0)
+                        break; //An unconstrained string: anything matches
+                    var check = string.Join(" && ", checks);
                     if (segment.Optional)
-                        tryParse = $"(s.Length <= {i} || string.IsNullOrEmpty(s[{i}]) || {tryParse})";
-                    clauses.Add(tryParse);
+                        check = $"(s.Length <= {i} || string.IsNullOrEmpty({value}) || {(checks.Count > 1 ? $"({check})" : check)})";
+                    clauses.Add(check);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(route), segment.Kind, "Unknown segment kind");
@@ -127,7 +136,7 @@ internal sealed class RoutingContextWriter
     }
 
     /// <summary>
-    /// <c>static async i => (object)(await VM.Load(int.Parse(i.Segments[1]), i.GetService&lt;Api&gt;(), i.CancellationToken))</c>
+    /// <c>static async i => (object)(await VM.Load(int.Parse(i.Segments[1]), i.GetRequiredService&lt;Api&gt;(), i.CancellationToken))</c>
     /// </summary>
     private static string Create(RouteModel route)
     {
@@ -151,6 +160,8 @@ internal sealed class RoutingContextWriter
             case ArgumentKind.CancellationToken:
                 return "i.CancellationToken";
             case ArgumentKind.Service:
+                return $"i.GetRequiredService<{argument.Type}>()";
+            case ArgumentKind.OptionalService:
                 return $"i.GetService<{argument.Type}>()";
             case ArgumentKind.Parameter:
                 return $"i.GetArgument<{argument.Type}>({argument.Name.ToStringLiteral()})";
@@ -163,8 +174,8 @@ internal sealed class RoutingContextWriter
                 value = segment.Kind switch
                 {
                     SegmentKind.String => value,
-                    SegmentKind.Primitive => $"{segment.ParseType}.Parse({value})",
-                    SegmentKind.Parsable => $"{segment.ParseType}.Parse({value}, {InvariantCulture})",
+                    SegmentKind.Primitive or SegmentKind.Parsable =>
+                        $"{segment.ParseType}.Parse({string.Join(", ", [value, ..ParseArguments(segment)])})",
                     _ => throw new ArgumentOutOfRangeException(nameof(argument), segment.Kind, "Unexpected segment kind")
                 };
                 return segment.Optional
@@ -174,5 +185,36 @@ internal sealed class RoutingContextWriter
             default:
                 throw new ArgumentOutOfRangeException(nameof(argument), argument.Kind, "Unknown argument kind");
         }
+    }
+
+    /// <summary>
+    /// A call to the <c>RouteConstraints</c> method that checks a constraint, e.g. <c>RouteConstraints.Min(s[1], 1)</c>
+    /// </summary>
+    private static string Constraint(ConstraintModel constraint, string value)
+    {
+        var arguments = constraint.Name == "regex"
+            ? constraint.Arguments.Select(a => a.ToStringLiteral())
+            : constraint.Arguments; //Numbers, already normalized
+        return $"{Constraints}.{constraint.Method}({string.Join(", ", [value, ..arguments])})";
+    }
+
+    /// <summary>
+    /// The arguments after the value for <c>Parse</c>/<c>TryParse</c> on a segment
+    /// </summary>
+    /// <remarks>
+    /// Parsing matches ASP.NET Core's route constraints: the invariant culture, and for numbers the same
+    /// <see cref="System.Globalization.NumberStyles"/> as its <c>int</c>, <c>decimal</c> and <c>double</c> constraints
+    /// </remarks>
+    private static string[] ParseArguments(SegmentModel segment)
+    {
+        if (segment.Kind == SegmentKind.Parsable)
+            return [InvariantCulture];
+        return segment.ParseType switch
+        {
+            "bool" => [], //bool.Parse is culture-invariant
+            "decimal" => [$"{NumberStyles}.Number", InvariantCulture],
+            "double" or "float" => [$"{NumberStyles}.Float | {NumberStyles}.AllowThousands", InvariantCulture],
+            _ => [$"{NumberStyles}.Integer", InvariantCulture],
+        };
     }
 }

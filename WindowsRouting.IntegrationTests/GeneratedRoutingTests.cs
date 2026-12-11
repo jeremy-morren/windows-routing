@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -31,7 +32,14 @@ public class GeneratedRoutingTests
             "Items/new",
             "Search/{page?}",
             "Orders/{id}",
-            "Orders/{id}/Dialog"
+            "Orders/{id}/Dialog",
+            "Prices/{amount}",
+            "Legacy",
+            "Legacy/{id}",
+            "Codes/{number:range(1,10)}",
+            "Codes/{code:regex(^[a-z]{{3}}$)}",
+            "Codes/{code}",
+            "Codes/{id:int}/Parsable"
         ], ignoreOrder: true);
     }
 
@@ -51,6 +59,24 @@ public class GeneratedRoutingTests
     public async Task ConstructorRouteWithService()
     {
         (await Create<ItemViewModel>("Items/5")).Name.ShouldBe("Item 5");
+    }
+
+    [Theory]
+    [InlineData("Prices/1.5", "1.5")]
+    [InlineData("Prices/1,000.25", "1000.25")]
+    public async Task NumbersAreParsedWithInvariantCulture(string path, string expected)
+    {
+        //In de-DE, '.' is the thousands separator and ',' the decimal point
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        try
+        {
+            (await Create<PriceViewModel>(path)).Amount.ShouldBe(decimal.Parse(expected, CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     [Fact]
@@ -77,6 +103,59 @@ public class GeneratedRoutingTests
         var vm = await Create<SearchViewModel>(path);
         vm.Page.ShouldBe(page);
         vm.Query.ShouldBe(query);
+        vm.Audit.ShouldBeNull(); //Nullable service, not registered
+    }
+
+    [Fact]
+    public async Task NullableServiceIsResolvedWhenRegistered()
+    {
+        var audit = new AuditLog();
+        var services = new ServiceCollection().AddSingleton<IAuditLog>(audit).BuildServiceProvider();
+        var result = await Router.CreateViewModel("Search", services, default);
+        result!.ViewModel.ShouldBeOfType<SearchViewModel>().Audit.ShouldBeSameAs(audit);
+    }
+
+    private sealed class AuditLog : IAuditLog;
+
+    [Theory]
+    [InlineData("Codes/5", "range", "5")]
+    [InlineData("Codes/10", "range", "10")]
+    [InlineData("Codes/11", "any", "11")] //Out of range
+    [InlineData("Codes/abc", "regex", "abc")]
+    [InlineData("Codes/ABC", "regex", "ABC")] //Regex ignores case
+    [InlineData("Codes/abcd", "any", "abcd")]
+    [InlineData("Codes/7/Parsable", "parsable", "7")]
+    public async Task ConstrainedRoutesBeatUnconstrained(string path, string kind, string code)
+    {
+        var vm = await Create<CodeViewModel>(path);
+        vm.Kind.ShouldBe(kind);
+        vm.Code.ShouldBe(code);
+    }
+
+    [Fact]
+    public async Task ConstraintNarrowsParsableType()
+    {
+        //OrderNumber.TryParse accepts 'abc', the :int constraint does not
+        (await Router.CreateViewModel("Codes/abc/Parsable", _services, default)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void ConstraintsMakeSegmentsConstrained()
+    {
+        var routes = ((IWindowsRoutingContext)new TestRoutes()).Routes.ToDictionary(r => r.Template);
+        routes["Codes/{code:regex(^[a-z]{{3}}$)}"].Segments.ShouldBe([RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
+        routes["Codes/{code}"].Segments.ShouldBe([RouteSegmentKind.Literal, RouteSegmentKind.Parameter]);
+        routes["Items/{id}"].Segments.ShouldBe([RouteSegmentKind.Literal, RouteSegmentKind.ConstrainedParameter]);
+    }
+
+    [Theory]
+    [InlineData("Legacy")]
+    [InlineData("Legacy/5")]
+    public async Task ObsoleteRoutesWork(string path)
+    {
+#pragma warning disable WRTEST001
+        (await Router.CreateViewModel(path, _services, default))!.ViewModel.ShouldBeOfType<LegacyViewModel>();
+#pragma warning restore WRTEST001
     }
 
     [Fact]

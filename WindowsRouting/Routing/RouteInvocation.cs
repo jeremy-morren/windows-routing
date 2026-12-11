@@ -67,10 +67,17 @@ public sealed class RouteInvocation
     public IReadOnlyList<Type> ArgumentTypes => _arguments.Types;
 
     /// <summary>
-    /// Gets a <see cref="FromServicesAttribute"/> parameter
+    /// Gets a <see cref="FromServicesAttribute"/> parameter, throwing if the service is not registered
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public T GetService<T>() where T : notnull => Services.GetRequiredService<T>();
+    public T GetRequiredService<T>() where T : notnull => Services.GetRequiredService<T>();
+
+    /// <summary>
+    /// Gets a nullable <see cref="FromServicesAttribute"/> parameter, e.g. <c>[FromServices] ILogger? logger</c>:
+    /// <c>null</c> if the service is not registered
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public T? GetService<T>() where T : class => Services.GetService<T>();
 
     /// <summary>
     /// Gets a <see cref="FromParametersAttribute"/> parameter: the argument whose declared type is exactly <typeparamref name="T"/>

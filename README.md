@@ -45,9 +45,9 @@ Each parameter of a route member is bound from exactly one of:
 
 | Source | Declared as |
 |---|---|
-| A route segment | `{name}`, or `{name?}` for an optional last segment. `string`, primitives, `IParsable<T>` and `[StronglyTypedId]` types. Optional segments need a nullable type. |
+| A route segment | `{name}`, `{name:constraint}`, or `{name?}` for an optional last segment. `string`, primitives, `IParsable<T>` and `[StronglyTypedId]` types. Optional segments need a nullable type. |
 | The query string | `[FromLoaderQuery]` or `[FromLoaderQuery("key")]` on a `string` |
-| The service provider | `[FromServices]` |
+| The service provider | `[FromServices]`: required (`GetRequiredService`), or optional (`GetService`, `null` if not registered) on a nullable class or interface, e.g. `ILogger? logger` |
 | A `CreateViewModel` argument | `[FromParameters]` |
 | The cancellation token | `CancellationToken` |
 
@@ -56,18 +56,57 @@ argument whose declared type is exactly the parameter type. A parameter of type 
 `CreateViewModel<IWindow>(..., window, ...)`; `CreateViewModel<Window>` does not bind it. A route may take up
 to 8 such parameters, each of a different type. Arguments a route does not use are ignored.
 
+A route member, its view model or its parameter types may be `[Obsolete]`: the generated code disables the
+obsolete warnings (CS0612, CS0618, and any custom `DiagnosticId`), so the route still builds without warnings.
+
 ## Route matching
 
-Literal segments match case-insensitively. Two routes that could match the same paths are a compile-time error
-(WR3017). Routes are the same when every segment is the same: equal literals, or parameters of the same type
-(nullable or not). Parameter names do not matter. A route ending in an optional segment is checked both with
-and without it.
+Routes match as ASP.NET Core endpoint routing does, with one difference: a parameter's type is a constraint.
 
-Routes that differ only in parameter type (e.g. `Items/{id}` as an `int` and `Items/{name}` as a `string`) are
-allowed. At runtime the most specific matching route wins, comparing segments left to right: a literal beats a
-typed parameter, which beats a string parameter. `Items/5` goes to the `int` route, `Items/abc` to the `string`
-one. If two routes are equally specific (e.g. an `int` and a `long` at the same position, or the same route in
-two projects' contexts), the path is ambiguous and the router logs an error and returns `null`.
+### Constraints
+
+A parameter segment may have ASP.NET Core's built-in constraints, chained and combined with optional segments:
+`{id:int}`, `{id:min(1):max(100)}`, `{code:length(2,4)?}`.
+
+| Constraint | Matches |
+|---|---|
+| `int`, `long`, `bool`, `decimal`, `double`, `float`, `datetime`, `guid` | A value of that type, in the invariant culture |
+| `alpha` | Only the letters a-z, any case |
+| `required` | Not empty |
+| `minlength(n)`, `maxlength(n)`, `length(n)`, `length(min,max)` | A value of that many characters |
+| `min(n)`, `max(n)`, `range(min,max)` | An integer in that range |
+| `regex(expression)` | A regular expression, ignoring case. Not anchored: use `^` and `$`. Braces may be doubled, as ASP.NET Core requires: `regex(^\d{{3}}$)` |
+| `file`, `nonfile` | A value that looks like a file name (a dot followed by other characters), or does not |
+
+Unlike ASP.NET Core, a parameter whose type is not `string` is constrained by its type, with no `:constraint`:
+`{id}` bound to an `int` only matches integers, as `{id:int}` would. Parsing uses the invariant culture.
+
+Explicit constraints add to the type. A type constraint can narrow a `string` or an `IParsable<T>` type
+(`{id:int}` bound to an `OrderId` must be an `int` and parse as an `OrderId`), but on a parameter that is one
+of the constraint types it must name that type: `{id:guid}` on an `int` is an error (WR3021). Unknown
+constraints and invalid arguments are errors too (WR3019, WR3020). Custom constraints, default values
+(`{id=5}`) and catch-all parameters (`{*rest}`) are not supported.
+
+### Precedence
+
+When several routes match a path, the most specific wins, using ASP.NET Core's route precedence. Templates are
+compared segment by segment, left to right, and the first segment that differs decides: a literal beats a
+constrained parameter (explicit or inferred from its type), which beats an unconstrained `string` parameter.
+A template that ends where the other continues is the more specific, so `Search` beats `Search/{page?}`.
+
+So `Items/new` goes to the literal route, `Items/5` to `Items/{id}` on an `int`, and `Items/abc` to
+`Items/{name}` on a `string`. If the most specific matching routes are equally specific (e.g. `{id:int}` and
+`{id:min(1)}` both matching `5`, or the same route in two projects' contexts), the router throws an
+`AmbiguousMatchException` listing them, as ASP.NET Core does. A path no route matches is logged, and returns `null`.
+
+### Duplicate routes
+
+Literal segments match case-insensitively. Two routes that would match exactly the same paths are a
+compile-time error (WR3017). Parameters are the same when they make the same checks: the parameter type
+(nullable or not) and the constraints, in any order. `{id:int}` on a `string` is the same as `{id}` on an
+`int`. Parameter names do not matter. A route ending in an optional segment is checked both with and without it.
+Routes that differ only in parameter type or constraints (e.g. `Items/{id}` as an `int` and `Items/{name}` as a
+`string`) are allowed: precedence picks between them.
 
 ## Diagnostics
 
@@ -125,3 +164,5 @@ dotnet test WindowsRouting.slnx
 * `ReactiveLoaderService.Load(path, [window], ct)` becomes `WindowsRouter.CreateViewModel<IWindow>(path, services, window, ct)`;
   `LoadedViewModel` becomes `RoutedViewModel`, and its `Loader.Method` / `Loader.RouteTemplate` become `Route.Member` / `Route.Template`.
 * Diagnostic IDs moved from `RI1xxx` to `WRxxxx`.
+* Numbers in route segments are parsed with the invariant culture, not the current culture.
+* An ambiguous path throws `AmbiguousMatchException`.

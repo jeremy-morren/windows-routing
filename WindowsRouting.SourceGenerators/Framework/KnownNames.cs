@@ -16,6 +16,8 @@ internal static class KnownNames
     public const string FromLoaderQueryAttribute = "FromLoaderQueryAttribute";
     public const string SharedStateAttribute = "SharedStateAttribute";
 
+    public const string ObsoleteAttribute = "System.ObsoleteAttribute";
+
     /// <summary>
     /// Maximum number of <c>[FromParameters]</c> parameters: <c>WindowsRouter.CreateViewModel</c> has up to 8 type arguments
     /// </summary>

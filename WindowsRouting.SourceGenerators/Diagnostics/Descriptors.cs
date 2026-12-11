@@ -192,7 +192,22 @@ internal static class Descriptors
 
     public static readonly DiagnosticDescriptor InvalidRouteSegment = new(
         "WR3018", "Invalid route segment",
-        "Segment '{0}' of route '{1}' is not a valid parameter: use {{name}}, or {{name?}} for an optional last segment",
+        "Segment '{0}' of route '{1}' is not a valid parameter: use {{name}}, {{name:constraint}}, or {{name?}} for an optional last segment",
+        RoutingCategory, DiagnosticSeverity.Error, true);
+
+    public static readonly DiagnosticDescriptor UnknownRouteConstraint = new(
+        "WR3019", "Unknown route constraint",
+        "Parameter '{0}' of route '{1}' has unknown constraint '{2}': the constraints are {3}",
+        RoutingCategory, DiagnosticSeverity.Error, true);
+
+    public static readonly DiagnosticDescriptor InvalidRouteConstraintArguments = new(
+        "WR3020", "Invalid route constraint arguments",
+        "Constraint '{0}' on parameter '{1}' of route '{2}' is invalid: {3}",
+        RoutingCategory, DiagnosticSeverity.Error, true);
+
+    public static readonly DiagnosticDescriptor RouteConstraintTypeMismatch = new(
+        "WR3021", "Route constraint does not match parameter type",
+        "Constraint '{0}' on parameter '{1}' of route '{2}' can never match a parameter of type '{3}': remove the constraint, or change the parameter type",
         RoutingCategory, DiagnosticSeverity.Error, true);
 
     #endregion

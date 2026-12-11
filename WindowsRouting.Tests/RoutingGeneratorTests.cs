@@ -39,6 +39,74 @@ public class RoutingGeneratorTests
     }
 
     [Fact]
+    public void ObsoleteRoutesCompileWithoutWarnings()
+    {
+        const string source = """
+            using System;
+            using WindowsRouting;
+            namespace T;
+            [WindowsRoutingContext]
+            public partial class Routes;
+            public class VM
+            {
+                [Obsolete]
+                [LoaderRoute("A")]
+                public VM() { }
+
+                [Obsolete("Use A")]
+                [LoaderRoute("B/{id}")]
+                public static VM B(int id, [FromParameters] OldArgument arg) => new();
+            }
+            [Obsolete("Old view model", DiagnosticId = "OLD001")]
+            public class OldVM
+            {
+                [Obsolete("Old route", DiagnosticId = "OLD002")]
+                [LoaderRoute("Old")]
+                public OldVM() { }
+            }
+            [Obsolete("Old argument", DiagnosticId = "OLD003")]
+            public class OldArgument;
+            """;
+        var run = GeneratorTestHelper.Run(new RoutingGenerator(), source);
+        run.Diagnostics.ShouldBeEmpty();
+        run.GeneratedCodeDiagnostics.ShouldBeEmpty();
+        var generated = run.Driver.GetRunResult().GeneratedTrees.Single().ToString();
+        generated.ShouldContain("#pragma warning disable CS0612, CS0618");
+        generated.ShouldContain("#pragma warning disable OLD001, OLD002, OLD003");
+    }
+
+    [Fact]
+    public void NullableServicesAreOptional()
+    {
+        const string source = """
+            using System;
+            using WindowsRouting;
+            namespace T;
+            [WindowsRoutingContext]
+            public partial class Routes;
+            public interface IOptional;
+            public class Required;
+            public class VM
+            {
+                [LoaderRoute("A")]
+                public VM([FromServices] IOptional? optional, [FromServices] Required required, [FromServices] Required? optionalClass) { }
+            }
+            #nullable disable
+            public class Oblivious
+            {
+                [LoaderRoute("B")]
+                public Oblivious([FromServices] IOptional service) { }
+            }
+            """;
+        var run = GeneratorTestHelper.Run(new RoutingGenerator(), source);
+        run.Diagnostics.ShouldBeEmpty();
+        run.GeneratedCodeDiagnostics.ShouldBeEmpty();
+        var generated = run.Driver.GetRunResult().GeneratedTrees.Single().ToString();
+        generated.ShouldContain("new global::T.VM(i.GetService<global::T.IOptional>(), i.GetRequiredService<global::T.Required>(), i.GetService<global::T.Required>())");
+        generated.ShouldContain("new global::T.Oblivious(i.GetRequiredService<global::T.IOptional>())");
+    }
+
+    [Fact]
     public void ContextWithoutRoutes()
     {
         const string source = """

@@ -53,5 +53,14 @@ internal sealed record GeneratorRun(GeneratorDriver Driver, Compilation Output, 
     public IReadOnlyList<Diagnostic> OutputErrors =>
         Output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
 
+    /// <summary>
+    /// Warnings and errors in the generated code
+    /// </summary>
+    public IReadOnlyList<Diagnostic> GeneratedCodeDiagnostics =>
+        Output.GetDiagnostics()
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning)
+            .Where(d => d.Location.SourceTree is { } tree && Driver.GetRunResult().GeneratedTrees.Contains(tree))
+            .ToList();
+
     public IReadOnlyList<string> DiagnosticIds => Diagnostics.Select(d => d.Id).ToList();
 }

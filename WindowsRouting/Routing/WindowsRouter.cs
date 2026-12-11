@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Reflection;
 using System.Web;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -11,9 +12,16 @@ namespace WindowsRouting;
 /// Creates view models from paths, using the routes of the given contexts
 /// </summary>
 /// <remarks>
+/// <para>
 /// There is no discovery: only the routes of the contexts passed to the constructor are used.
-/// When several routes match a path, the most specific wins (see <see cref="RouteSegmentKind"/>);
-/// if two are equally specific, the path is ambiguous and no view model is created.
+/// </para>
+/// <para>
+/// Routes are chosen as ASP.NET Core chooses endpoints. Every route that matches the path is a candidate,
+/// and the candidate with the lowest route precedence wins: templates are compared segment by segment, left to right,
+/// and at the first segment that differs a literal beats a constrained parameter, which beats an unconstrained one
+/// (see <see cref="RouteSegmentKind"/>). A template that ends where the other continues is the more
+/// specific. If the best candidates are equally specific, an <see cref="AmbiguousMatchException"/> is thrown.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public sealed class WindowsRouter
@@ -55,18 +63,21 @@ public sealed class WindowsRouter
     public IReadOnlyList<IWindowsRoute> Routes => _routes;
 
     /// <summary>
-    /// Finds the route for a path, or <c>null</c> (logged) if no single route matches it
+    /// Finds the route for a path, or <c>null</c> (logged) if no route matches it
     /// </summary>
+    /// <exception cref="AmbiguousMatchException">The most specific routes that match the path are equally specific</exception>
     public IWindowsRoute? Match(string path) => Match(path, LogLevel.Information, out _, out _);
 
     /// <summary>
-    /// Gets the view model type for a path, or <c>null</c> (logged) if no single route matches it
+    /// Gets the view model type for a path, or <c>null</c> (logged) if no route matches it
     /// </summary>
+    /// <exception cref="AmbiguousMatchException">The most specific routes that match the path are equally specific</exception>
     public Type? GetViewModelType(string path) => Match(path)?.ViewModelType;
 
     /// <summary>
-    /// Creates the view model for a path, returning <c>null</c> (logged) if no single route matches it
+    /// Creates the view model for a path, returning <c>null</c> (logged) if no route matches it
     /// </summary>
+    /// <exception cref="AmbiguousMatchException">The most specific routes that match the path are equally specific</exception>
     /// <param name="path">The path to route, e.g. <c>Colours/5?tab=2</c></param>
     /// <param name="services">Resolves <see cref="FromServicesAttribute"/> parameters</param>
     /// <param name="cancellationToken">Passed to <see cref="CancellationToken"/> parameters</param>
@@ -74,8 +85,9 @@ public sealed class WindowsRouter
         Create(path, services, RouteArguments.Empty, cancellationToken);
 
     /// <summary>
-    /// Creates the view model for a path, returning <c>null</c> (logged) if no single route matches it
+    /// Creates the view model for a path, returning <c>null</c> (logged) if no route matches it
     /// </summary>
+    /// <exception cref="AmbiguousMatchException">The most specific routes that match the path are equally specific</exception>
     /// <param name="path">The path to route, e.g. <c>Colours/5?tab=2</c></param>
     /// <param name="services">Resolves <see cref="FromServicesAttribute"/> parameters</param>
     /// <param name="arg1">Bound to the <see cref="FromParametersAttribute"/> parameter of type exactly <typeparamref name="T1"/></param>
@@ -175,14 +187,14 @@ public sealed class WindowsRouter
                 return matches[0];
         }
 
-        //Several routes match: the most specific wins
+        //Several routes match: the most specific wins, as in ASP.NET Core's DefaultEndpointSelector
         matches.Sort(CompareSpecificity);
         if (CompareSpecificity(matches[0], matches[1]) == 0)
         {
-            var ambiguous = matches.TakeWhile(m => CompareSpecificity(matches[0], m) == 0).ToList();
-            _logger.LogError("Path {Path} is ambiguous between {Count} routes: {Routes}",
-                path, ambiguous.Count, ambiguous.Select(r => r.ToString()).ToList());
-            return null;
+            var ambiguous = matches.TakeWhile(m => CompareSpecificity(matches[0], m) == 0);
+            throw new AmbiguousMatchException(
+                $"The path '{path}' matched multiple routes. Matches: {Environment.NewLine}{Environment.NewLine}" +
+                string.Join(Environment.NewLine, ambiguous));
         }
 
         _logger.Log(level, "Matched path {Path} to route {Route} (most specific of {Count})",
@@ -191,18 +203,28 @@ public sealed class WindowsRouter
     }
 
     /// <summary>
-    /// Orders routes most specific first: by the first segment where their kinds differ
+    /// Orders routes most specific first, as ASP.NET Core's inbound route precedence does
     /// </summary>
+    /// <remarks>
+    /// The first segment whose kind differs decides. A missing segment is the most specific of all,
+    /// so <c>Search</c> beats <c>Search/{page?}</c>.
+    /// </remarks>
     internal static int CompareSpecificity(IWindowsRoute x, IWindowsRoute y)
     {
-        var length = Math.Min(x.Segments.Count, y.Segments.Count);
+        var length = Math.Max(x.Segments.Count, y.Segments.Count);
         for (var i = 0; i < length; i++)
         {
-            var c = x.Segments[i].CompareTo(y.Segments[i]);
+            var c = Precedence(x, i).CompareTo(Precedence(y, i));
             if (c != 0) return c;
         }
         return 0;
     }
+
+    /// <summary>
+    /// The precedence digit of a segment: lower is more specific
+    /// </summary>
+    private static int Precedence(IWindowsRoute route, int index) =>
+        index < route.Segments.Count ? (int)route.Segments[index] + 1 : 0;
 
     private static TimeSpan GetElapsed(long start)
     {
