@@ -51,21 +51,37 @@ internal sealed class RoutingContextWriter
 
         //Routes are created by methods rather than static fields in the other files:
         //the order static fields of a partial class are initialized in across files is undefined
-        _writer.WriteLine($"private static readonly {IRoute}[] {RoutesField} = {CreateRoutesMethod}();");
+        _writer.WriteLine($"private static readonly global::System.Collections.Generic.IReadOnlyList<{IRoute}> {RoutesField} = {CreateRoutesMethod}();");
         _writer.WriteLine();
 
-        _writer.WriteLine($"private static {IRoute}[] {CreateRoutesMethod}()");
-        _writer.WriteLineThenPush('{');
-        _writer.WriteLine($"var routes = new global::System.Collections.Generic.List<{IRoute}>();");
-        foreach (var method in model.Methods)
-            _writer.WriteLine($"routes.AddRange({method}());");
-        _writer.WriteLine("return routes.ToArray();");
-        _writer.PopThenWriteLine('}');
+        using (_writer.Block($"private static global::System.Collections.Generic.List<{IRoute}> {CreateRoutesMethod}()"))
+        {
+            if (model.Methods.Count == 0)
+            {
+                _writer.WriteLine($"return new global::System.Collections.Generic.List<{IRoute}>(0);");
+            }
+            else
+            {
+                //Each type's routes first, so the list is allocated at its final size. The counts are not known here:
+                //this file only lists the types, so that it is not rewritten when a route is added to one
+                for (var i = 0; i < model.Methods.Count; i++)
+                    _writer.WriteLine($"var routes{i} = {model.Methods[i]}();");
+                using (_writer.Indent($"var routes = new global::System.Collections.Generic.List<{IRoute}>("))
+                {
+                    for (var i = 0; i < model.Methods.Count; i++)
+                        _writer.WriteLine(i == 0 ? $"routes{i}.Length" : $"+ routes{i}.Length");
+                }
+                _writer.WriteLine(");");
+                for (var i = 0; i < model.Methods.Count; i++)
+                    _writer.WriteLine($"routes.AddRange(routes{i});");
+                _writer.WriteLine("return routes;");
+            }
+        }
         _writer.WriteLine();
 
         _writer.WriteLine($"global::System.Collections.Generic.IReadOnlyList<{IRoute}> {IContext}.Routes => {RoutesField};");
 
-        _writer.PopAll();
+        _writer.CloseAll();
     }
 
     private void WriteTypeFile(RouteTypeSourceModel model)
@@ -84,32 +100,29 @@ internal sealed class RoutingContextWriter
         _writer.WriteLine($"/// The routes to <see cref=\"{model.ViewModelType}\"/>");
         _writer.WriteLine("/// </summary>");
         _writer.WriteAttributes();
-        _writer.WriteLine($"private static {IRoute}[] {model.Method}() => new {IRoute}[]");
-        _writer.WriteLineThenPush('{');
-        foreach (var route in model.Routes)
-            WriteRoute(route);
-        _writer.PopThenWriteLine("};");
-
-        _writer.PopAll();
-    }
-
-    private void WriteContextDeclaration(ContextModel context, string? baseList, bool attributes)
-    {
-        if (context.Namespace != null)
+        using (_writer.Block($"private static {IRoute}[] {model.Method}() => new {IRoute}[]", close: "};"))
         {
-            _writer.WriteLine($"namespace {context.Namespace}");
-            _writer.WriteLineThenPush('{');
+            foreach (var route in model.Routes)
+                WriteRoute(route);
         }
 
+        _writer.CloseAll();
+    }
+
+    /// <summary>
+    /// Opens the namespace and the context class, closed by <see cref="IndentedWriter.CloseAll"/>
+    /// </summary>
+    private void WriteContextDeclaration(ContextModel context, string? baseList, bool attributes)
+    {
+        _writer.OpenNamespace(context.Namespace);
         if (attributes)
             _writer.WriteAttributes();
-        _writer.WriteLine($"partial class {context.Name}{baseList}");
-        _writer.WriteLineThenPush('{');
+        _writer.OpenBlock($"partial class {context.Name}{baseList}");
     }
 
     private void WriteRoute(RouteModel route)
     {
-        _writer.WriteLineThenPush($"new {Route}(");
+        using var _ = _writer.Indent($"new {Route}(");
         _writer.WriteLine($"typeof({route.ViewModelType}),");
         _writer.WriteLine($"{route.Template.ToStringLiteral()},");
         _writer.WriteLine($"{route.MemberName.ToStringLiteral()},");
@@ -118,7 +131,6 @@ internal sealed class RoutingContextWriter
         _writer.WriteLine($"{SegmentKinds(route)},");
         _writer.WriteLine($"{Matches(route)},");
         _writer.WriteLine($"{Create(route)}),");
-        _writer.Pop();
     }
 
     private static string TypeArray(IReadOnlyList<string> types) =>

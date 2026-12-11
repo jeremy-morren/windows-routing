@@ -19,18 +19,31 @@ namespace Tree.Models
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
     partial class TreeRoutes : global::WindowsRouting.IWindowsRoutingContext
     {
-        private static readonly global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Routes = __WindowsRouting_CreateRoutes();
+        private static readonly global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> __WindowsRouting_Routes = __WindowsRouting_CreateRoutes();
 
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_CreateRoutes()
+        private static global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute> __WindowsRouting_CreateRoutes()
         {
-            var routes = new global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute>();
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel1());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel2());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel3());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel4());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel5());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel7());
-            return routes.ToArray();
+            var routes0 = __WindowsRouting_Tree_Models_ViewModel1();
+            var routes1 = __WindowsRouting_Tree_Models_ViewModel2();
+            var routes2 = __WindowsRouting_Tree_Models_ViewModel3();
+            var routes3 = __WindowsRouting_Tree_Models_ViewModel4();
+            var routes4 = __WindowsRouting_Tree_Models_ViewModel5();
+            var routes5 = __WindowsRouting_Tree_Models_ViewModel7();
+            var routes = new global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute>(
+                routes0.Length
+                + routes1.Length
+                + routes2.Length
+                + routes3.Length
+                + routes4.Length
+                + routes5.Length
+            );
+            routes.AddRange(routes0);
+            routes.AddRange(routes1);
+            routes.AddRange(routes2);
+            routes.AddRange(routes3);
+            routes.AddRange(routes4);
+            routes.AddRange(routes5);
+            return routes;
         }
 
         global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> global::WindowsRouting.IWindowsRoutingContext.Routes => __WindowsRouting_Routes;

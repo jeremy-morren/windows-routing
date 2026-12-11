@@ -1,160 +1,209 @@
-﻿using System.Text;
+﻿using System.CodeDom.Compiler;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace WindowsRouting.SourceGenerators.Framework;
 
 /// <summary>
-/// Provides an indented wrapper of <see cref="StringBuilder"/>
-/// that always uses <c>LF</c> line endings
+/// Writes indented C# source, always with <c>LF</c> line endings
 /// </summary>
-internal class IndentedWriter
+internal sealed class IndentedWriter
 {
-    private readonly int _indentSize;
-    
-    public IndentedWriter(int indentSize = 4) => _indentSize = indentSize;
+    public const string GeneratorName = "WindowsRouting.SourceGenerators";
+
+    private const int IndentSize = 4;
+
+    private static readonly Version Version = typeof(IndentedWriter).Assembly.GetName().Version;
 
     private readonly StringBuilder _builder = new();
+    private int _indent;
 
-    public int CurrentIndentLevel { get; private set; } = 0;
+    public override string ToString() => _builder.ToString();
 
-    private string Indent => new (' ', CurrentIndentLevel * _indentSize);
+    #region Lines
 
-    private void WriteIndent()
-    {
-        _builder.Append(Indent);
-    }
-
-    private void AppendLine(char value)
-    {
-        _builder.Append(value);
-        _builder.Append('\n');
-    }
-    
-    private void AppendLine(string value)
-    {
-        _builder.Append(value);
-        _builder.Append('\n');
-    }
-    
-    private void AppendLine()
-    {
-        _builder.Append('\n');
-    }
-    
-    /// <summary>
-    /// reduces indent level by 1
-    /// </summary>
-    public void Pop()
-    {
-        if (CurrentIndentLevel == 0)
-            throw new InvalidOperationException("Indent level is already at 0");
-        CurrentIndentLevel--;
-    }
-
-    /// <summary>
-    /// Writes an indented line and increases the indent level by 1
-    /// </summary>
-    public void WriteLineThenPush(string value)
-    {
-        WriteIndent();
-        AppendLine(value);
-        CurrentIndentLevel++;
-    }
-    
-    /// <summary>
-    /// Writes an indented line and increases the indent level by 1
-    /// </summary>
-    public void WriteLineThenPush(char value)
-    {
-        WriteIndent();
-        AppendLine(value);
-        CurrentIndentLevel++;
-    }
-    
-    /// <summary>
-    /// Writes an indented line and reduces the indent level by 1
-    /// </summary>
-    public void PopThenWriteLine(string value)
-    {
-        if (CurrentIndentLevel == 0)
-            throw new InvalidOperationException("Indent level is already at 0");
-        CurrentIndentLevel--;
-        WriteIndent();
-        AppendLine(value);
-    }
-    
-    /// <summary>
-    /// Writes an indented line and reduces the indent level by 1
-    /// </summary>
-    public void PopThenWriteLine(char value)
-    {
-        if (CurrentIndentLevel == 0)
-            throw new InvalidOperationException("Indent level is already at 0");
-        CurrentIndentLevel--;
-        WriteIndent();
-        AppendLine(value);
-    }
-
-    /// <summary>
-    /// Writes an indented line
-    /// </summary>
-    public void WriteLine(char c)
-    {
-        WriteIndent();
-        _builder.Append(c);
-        AppendLine();
-    }
-    
     /// <summary>
     /// Writes an indented line
     /// </summary>
     public void WriteLine(string value)
     {
         WriteIndent();
-        AppendLine(value);
+        _builder.Append(value).Append('\n');
     }
-    
+
     /// <summary>
-    /// Writes an empty
+    /// Writes an empty line (without indent)
     /// </summary>
-    public void WriteLine()
-    {
-        //Empty line, we don't need indent
-        AppendLine();
-    }
-    
+    public void WriteLine() => _builder.Append('\n');
+
     /// <summary>
-    /// Writes an indented value (without a trailing newline)
+    /// Writes an indented value, without a trailing newline
     /// </summary>
     public void Write(string value)
     {
         WriteIndent();
         _builder.Append(value);
     }
-    
+
     /// <summary>
-    /// Writes value without any indent applied
+    /// Writes a value without indent, e.g. to continue a line started by <see cref="Write"/>
     /// </summary>
-    public void WriteRaw(string value)
-    {
-        _builder.Append(value);
-    }
-    
+    public void WriteRaw(string value) => _builder.Append(value);
+
     /// <summary>
-    /// Writes value without any indent applied
+    /// Writes a value without indent, then ends the line
     /// </summary>
-    public void WriteRawLine(char c)
-    {
-        _builder.Append(c);
-        AppendLine();
-    }
-    
+    public void WriteRawLine(string value) => _builder.Append(value).Append('\n');
+
+    private void WriteIndent() => _builder.Append(' ', _indent * IndentSize);
+
+    #endregion
+
+    #region Blocks
+
     /// <summary>
-    /// Writes value without any indent applied
+    /// Writes <paramref name="header"/> (if any) and <c>{</c>, and indents until the returned scope is disposed,
+    /// which writes <paramref name="close"/>:
+    /// <code>
+    /// using (writer.Block("if (x)"))
+    ///     writer.WriteLine("return;");
+    /// </code>
     /// </summary>
-    public void WriteRawLine(string value)
+    public Scope Block(string? header = null, string close = "}")
     {
-        AppendLine(value);
+        OpenBlock(header);
+        return new Scope(this, close);
     }
 
-    public override string ToString() => _builder.ToString();
+    /// <summary>
+    /// Writes <paramref name="header"/> (if any) and indents the following lines until the returned scope is disposed,
+    /// e.g. for the arguments of a call that spans lines
+    /// </summary>
+    public Scope Indent(string? header = null)
+    {
+        if (header != null)
+            WriteLine(header);
+        _indent++;
+        return new Scope(this, null);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="header"/> (if any) and <c>{</c>, and indents.
+    /// For blocks that stay open to the end of the file: <see cref="CloseAll"/> closes them.
+    /// </summary>
+    public void OpenBlock(string? header = null)
+    {
+        if (header != null)
+            WriteLine(header);
+        WriteLine("{");
+        _indent++;
+    }
+
+    /// <summary>
+    /// Closes every open block
+    /// </summary>
+    public void CloseAll()
+    {
+        while (_indent > 0)
+            Close("}");
+    }
+
+    private void Close(string? close)
+    {
+        if (_indent == 0)
+            throw new InvalidOperationException("No block is open");
+        _indent--;
+        if (close != null)
+            WriteLine(close);
+    }
+
+    /// <summary>
+    /// An open block or indent, closed on dispose
+    /// </summary>
+    public readonly struct Scope : IDisposable
+    {
+        private readonly IndentedWriter _writer;
+        private readonly string? _close;
+
+        internal Scope(IndentedWriter writer, string? close)
+        {
+            _writer = writer;
+            _close = close;
+        }
+
+        public void Dispose() => _writer.Close(_close);
+    }
+
+    #endregion
+
+    #region C#
+
+    /// <summary>
+    /// Writes the <c>&lt;auto-generated&gt;</c> header, the nullable context and the warnings generated code disables
+    /// </summary>
+    /// <param name="nullable">The <c>#nullable</c> context</param>
+    /// <param name="disabledWarnings">
+    /// Further warnings to disable, such as the custom <c>ObsoleteAttribute.DiagnosticId</c> of obsolete members
+    /// </param>
+    /// <param name="usingLogging">Whether to add <c>using Microsoft.Extensions.Logging</c></param>
+    public void WriteFileHeader(string nullable, IReadOnlyCollection<string>? disabledWarnings = null, bool usingLogging = true)
+    {
+        WriteLine("//------------------------------------------------------------------------------");
+        WriteLine("// <auto-generated>");
+        WriteLine($"//     This code was generated by {GeneratorName}.");
+        WriteLine("//");
+        WriteLine("//     Changes to this file may cause incorrect behavior and will be lost if");
+        WriteLine("//     the code is regenerated.");
+        WriteLine("// </auto-generated>");
+        WriteLine("//------------------------------------------------------------------------------");
+        WriteLine("// ReSharper disable All");
+        WriteLine($"#nullable {nullable}");
+        //Generated code may call obsolete members: a route or view model marked [Obsolete] still works
+        WriteLine("#pragma warning disable CS0612, CS0618 // Type or member is obsolete");
+        if (disabledWarnings is { Count: > 0 })
+            WriteLine($"#pragma warning disable {string.Join(", ", disabledWarnings)}");
+        WriteLine();
+
+        if (!usingLogging)
+            return;
+        WriteLine("using Microsoft.Extensions.Logging;");
+        WriteLine();
+    }
+
+    /// <summary>
+    /// Writes the attributes that mark generated code
+    /// </summary>
+    public void WriteAttributes(EditorBrowsableState? editorBrowsableState = null)
+    {
+        WriteLine($"[global::{typeof(DebuggerStepThroughAttribute).FullName}()]");
+        WriteLine($"[global::{typeof(DebuggerNonUserCodeAttribute).FullName}()]");
+        WriteLine($"[global::{typeof(ExcludeFromCodeCoverageAttribute).FullName}]");
+        WriteLine($"[global::{typeof(GeneratedCodeAttribute).FullName}(\"{GeneratorName}\", \"{Version}\")]");
+        if (editorBrowsableState.HasValue)
+            WriteLine($"[global::{typeof(EditorBrowsableAttribute).FullName}(global::{typeof(EditorBrowsableState).FullName}.{editorBrowsableState})]");
+    }
+
+    /// <summary>
+    /// Opens a <c>namespace</c> block, closed by <see cref="CloseAll"/>. Does nothing for the global namespace.
+    /// </summary>
+    public void OpenNamespace(string? @namespace)
+    {
+        if (@namespace != null)
+            OpenBlock($"namespace {@namespace}");
+    }
+
+    /// <summary>
+    /// Writes <c>try { ... } catch (Exception ex) { ... }</c>
+    /// </summary>
+    public void WriteTryCatch(Action @try, Action @catch)
+    {
+        using (Block("try"))
+            @try();
+        using (Block("catch (global::System.Exception ex)"))
+            @catch();
+    }
+
+    #endregion
 }
