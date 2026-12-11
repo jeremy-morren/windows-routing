@@ -80,6 +80,27 @@ public class RoutingGeneratorTests
     }
 
     [Fact]
+    public void TypeNamesDoNotClashWithContextMembers()
+    {
+        //In the global namespace, each type's method is named exactly as the type: these would clash with the
+        //context's own members (Routes, RouteCount; CreateRoutes is the context's own name) and with each
+        //other's count constants (A_Count)
+        const string source = """
+            using WindowsRouting;
+            [WindowsRoutingContext]
+            public partial class CreateRoutes;
+            public class Routes { [LoaderRoute("Routes")] public Routes() { } }
+            public class RouteCount { [LoaderRoute("RouteCount")] public RouteCount() { } }
+            public class A { [LoaderRoute("A")] public A() { } }
+            public class A_Count { [LoaderRoute("A_Count")] public A_Count() { } }
+            """;
+        var run = GeneratorTestHelper.Run(new RoutingGenerator(), source);
+        run.Diagnostics.ShouldBeEmpty();
+        run.OutputErrors.ShouldBeEmpty();
+        run.GeneratedCodeDiagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void NullableServicesAreOptional()
     {
         const string source = """

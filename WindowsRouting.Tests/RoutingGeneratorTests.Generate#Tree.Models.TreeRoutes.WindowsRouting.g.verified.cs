@@ -19,28 +19,28 @@ namespace Tree.Models
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
     partial class TreeRoutes : global::WindowsRouting.IWindowsRoutingContext
     {
-        private static readonly global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> __WindowsRouting_Routes = __WindowsRouting_CreateRoutes();
+        private static readonly global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> Routes = CreateRoutes();
 
-        private const int __WindowsRouting_RouteCount =
-            __WindowsRouting_Tree_Models_ViewModel1_Count
-            + __WindowsRouting_Tree_Models_ViewModel2_Count
-            + __WindowsRouting_Tree_Models_ViewModel3_Count
-            + __WindowsRouting_Tree_Models_ViewModel4_Count
-            + __WindowsRouting_Tree_Models_ViewModel5_Count
-            + __WindowsRouting_Tree_Models_ViewModel7_Count;
-
-        private static global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute> __WindowsRouting_CreateRoutes()
+        private static global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute> CreateRoutes()
         {
-            var routes = new global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute>(capacity: __WindowsRouting_RouteCount);
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel1());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel2());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel3());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel4());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel5());
-            routes.AddRange(__WindowsRouting_Tree_Models_ViewModel7());
+            var routes = new global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute>(capacity: RouteCount);
+            routes.AddRange(Tree_Models_ViewModel1());
+            routes.AddRange(Tree_Models_ViewModel2());
+            routes.AddRange(Tree_Models_ViewModel3());
+            routes.AddRange(Tree_Models_ViewModel4());
+            routes.AddRange(Tree_Models_ViewModel5());
+            routes.AddRange(Tree_Models_ViewModel7());
             return routes;
         }
 
-        global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> global::WindowsRouting.IWindowsRoutingContext.Routes => __WindowsRouting_Routes;
+        global::System.Collections.Generic.IReadOnlyList<global::WindowsRouting.IWindowsRoute> global::WindowsRouting.IWindowsRoutingContext.Routes => Routes;
+
+        private const int RouteCount =
+            Tree_Models_ViewModel1_Count +
+            Tree_Models_ViewModel2_Count +
+            Tree_Models_ViewModel3_Count +
+            Tree_Models_ViewModel4_Count +
+            Tree_Models_ViewModel5_Count +
+            Tree_Models_ViewModel7_Count;
     }
 }

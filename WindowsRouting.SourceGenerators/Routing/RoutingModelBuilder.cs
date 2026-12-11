@@ -52,9 +52,10 @@ internal static class RoutingModelBuilder
         if (context == null)
             return new RoutingModel(null, EquatableArray<RouteTypeSourceModel>.Empty, diagnostics.ToEquatableArray());
 
-        var types = GetTypes(context, routes);
+        var contextMembers = ContextMemberNames.For(context);
+        var types = GetTypes(context, contextMembers, routes);
         return new RoutingModel(
-            new RoutingContextSourceModel(context, types.Select(t => t.Method).ToEquatableArray()),
+            new RoutingContextSourceModel(context, contextMembers, types.Select(t => t.Method).ToEquatableArray()),
             types.ToEquatableArray(),
             diagnostics.ToEquatableArray());
     }
@@ -62,11 +63,15 @@ internal static class RoutingModelBuilder
     /// <summary>
     /// Groups routes by view model type, ordered by type name, so that adding a route to one type leaves the others' files alone
     /// </summary>
-    private static List<RouteTypeSourceModel> GetTypes(ContextModel context, List<RouteEntry> routes)
+    private static List<RouteTypeSourceModel> GetTypes(ContextModel context, ContextMemberNames members, List<RouteEntry> routes)
     {
-        //Method and file names come from the type name. Two types could map to the same name
-        //(e.g. 'A.B_C' and 'A_B.C'), and hint names ignore case, so make them unique
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        //Each type's method and count constant are named after the type, as is its file. Two types could map to
+        //the same name (e.g. 'A.B_C' and 'A_B.C'), a name could be taken by the context's own members, or by another
+        //type's count constant, and hint names ignore case: so make them unique
+        var used = new HashSet<string>(members.All, StringComparer.OrdinalIgnoreCase)
+        {
+            context.Name, //A member cannot have its class's name
+        };
         var types = new List<RouteTypeSourceModel>();
         foreach (var group in routes
                      .GroupBy(r => r.Route.ViewModelType, StringComparer.Ordinal)
@@ -74,13 +79,15 @@ internal static class RoutingModelBuilder
         {
             var name = SafeName(group.Key);
             var unique = name;
-            for (var i = 2; !used.Add(unique); i++)
+            for (var i = 2; used.Contains(unique) || used.Contains(RoutingContextWriter.CountConstant(unique)); i++)
                 unique = $"{name}_{i}";
+            used.Add(unique);
+            used.Add(RoutingContextWriter.CountConstant(unique));
 
             types.Add(new RouteTypeSourceModel(
                 context,
                 group.Key,
-                $"__WindowsRouting_{unique}",
+                unique,
                 $"{context.FullName}.{unique}.WindowsRouting.g.cs",
                 group.Select(r => r.Route).ToEquatableArray()));
         }

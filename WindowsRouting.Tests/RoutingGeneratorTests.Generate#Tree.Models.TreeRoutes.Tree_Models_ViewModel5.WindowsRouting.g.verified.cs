@@ -15,8 +15,6 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
-        private const int __WindowsRouting_Tree_Models_ViewModel5_Count = 4;
-
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel5"/>
         /// </summary>
@@ -24,7 +22,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel5() => new global::WindowsRouting.IWindowsRoute[__WindowsRouting_Tree_Models_ViewModel5_Count]
+        private static global::WindowsRouting.IWindowsRoute[] Tree_Models_ViewModel5() => new global::WindowsRouting.IWindowsRoute[Tree_Models_ViewModel5_Count]
         {
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),
@@ -63,5 +61,7 @@ namespace Tree.Models
                 static s => (s.Length == 3 || s.Length == 2) && global::System.MemoryExtensions.Equals(s[0], "VM5", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "StrongId", global::System.StringComparison.OrdinalIgnoreCase) && (s.Length <= 2 || s[2].IsEmpty || global::Tree.Models.StrongId.TryParse(s[2].ToString(), global::System.Globalization.CultureInfo.InvariantCulture, out _)),
                 static async i => (object)(await global::Tree.Models.ViewModel5.LoadStrongId((i.Segments.Length <= 2 || i.Segments[2].IsEmpty ? default(global::Tree.Models.StrongId?) : global::Tree.Models.StrongId.Parse(i.Segments[2].ToString(), global::System.Globalization.CultureInfo.InvariantCulture))).ConfigureAwait(false))),
         };
+
+        private const int Tree_Models_ViewModel5_Count = 4;
     }
 }

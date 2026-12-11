@@ -15,8 +15,6 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
-        private const int __WindowsRouting_Tree_Models_ViewModel1_Count = 2;
-
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel1"/>
         /// </summary>
@@ -24,7 +22,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel1() => new global::WindowsRouting.IWindowsRoute[__WindowsRouting_Tree_Models_ViewModel1_Count]
+        private static global::WindowsRouting.IWindowsRoute[] Tree_Models_ViewModel1() => new global::WindowsRouting.IWindowsRoute[Tree_Models_ViewModel1_Count]
         {
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel1),
@@ -45,5 +43,7 @@ namespace Tree.Models
                 static s => s.Length == 2 && global::System.MemoryExtensions.Equals(s[0], "VM\"1", global::System.StringComparison.OrdinalIgnoreCase) && bool.TryParse(s[1], out _),
                 static async i => (object)(await global::Tree.Models.ViewModel1.Create2(bool.Parse(i.Segments[1]), i.GetQuery("other\""), i.GetRequiredService<global::Tree.Models.ViewModel3>(), i.GetArgument<global::System.Runtime.Serialization.ISerializable>("owner"), i.CancellationToken).ConfigureAwait(false))),
         };
+
+        private const int Tree_Models_ViewModel1_Count = 2;
     }
 }

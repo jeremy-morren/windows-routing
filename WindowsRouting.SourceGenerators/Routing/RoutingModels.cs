@@ -46,7 +46,28 @@ internal sealed record RoutingModel(
 /// Holds only the method names, so it is rewritten when a view model type gains or loses its routes,
 /// not when a route changes.
 /// </summary>
-internal sealed record RoutingContextSourceModel(ContextModel Context, EquatableArray<string> Methods);
+internal sealed record RoutingContextSourceModel(ContextModel Context, ContextMemberNames Members, EquatableArray<string> Methods);
+
+/// <summary>
+/// The names of the members the generator adds to the context class itself
+/// </summary>
+/// <param name="Routes">The field holding every route</param>
+/// <param name="CreateRoutes">The method that creates them</param>
+/// <param name="RouteCount">The constant holding their number</param>
+internal sealed record ContextMemberNames(string Routes, string CreateRoutes, string RouteCount)
+{
+    /// <summary>
+    /// The member names for a context: a member cannot have its class's name, so a context named e.g. <c>Routes</c>
+    /// gets a field named <c>Routes_</c>
+    /// </summary>
+    public static ContextMemberNames For(ContextModel context)
+    {
+        string Name(string name) => name == context.Name ? $"{name}_" : name;
+        return new ContextMemberNames(Name("Routes"), Name("CreateRoutes"), Name("RouteCount"));
+    }
+
+    public IEnumerable<string> All => [Routes, CreateRoutes, RouteCount];
+}
 
 /// <summary>
 /// The routes of one view model type, written to their own file as a method on the context: editing a route

@@ -15,8 +15,6 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
-        private const int __WindowsRouting_Tree_Models_ViewModel2_Count = 1;
-
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel2"/>
         /// </summary>
@@ -24,7 +22,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel2() => new global::WindowsRouting.IWindowsRoute[__WindowsRouting_Tree_Models_ViewModel2_Count]
+        private static global::WindowsRouting.IWindowsRoute[] Tree_Models_ViewModel2() => new global::WindowsRouting.IWindowsRoute[Tree_Models_ViewModel2_Count]
         {
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel2),
@@ -36,5 +34,7 @@ namespace Tree.Models
                 static s => s.Length == 1 && global::System.MemoryExtensions.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),
                 static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel2.CreateFromRoute(i.GetArgument<global::Tree.Models.ViewModel3>("vm"), i.GetRequiredService<global::Tree.Models.ViewModel4>(), i.CancellationToken))),
         };
+
+        private const int Tree_Models_ViewModel2_Count = 1;
     }
 }

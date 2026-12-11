@@ -131,7 +131,7 @@ public class IncrementalGenerationTests
             .Select(o => ((RouteTypeSourceModel)o.Value).ViewModelType)
             .ShouldBe(["global::Tree.Models.ViewModel2"]);
         second.GeneratedTrees.Single(t => t.FilePath.Contains("ViewModel2")).ToString()
-            .ShouldContain("private const int __WindowsRouting_Tree_Models_ViewModel2_Count = 2;");
+            .ShouldContain("private const int Tree_Models_ViewModel2_Count = 2;");
     }
 
     [Fact]

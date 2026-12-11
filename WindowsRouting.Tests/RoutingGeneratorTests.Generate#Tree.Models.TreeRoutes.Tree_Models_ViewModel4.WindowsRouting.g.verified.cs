@@ -15,8 +15,6 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
-        private const int __WindowsRouting_Tree_Models_ViewModel4_Count = 3;
-
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel4"/>
         /// </summary>
@@ -24,7 +22,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel4() => new global::WindowsRouting.IWindowsRoute[__WindowsRouting_Tree_Models_ViewModel4_Count]
+        private static global::WindowsRouting.IWindowsRoute[] Tree_Models_ViewModel4() => new global::WindowsRouting.IWindowsRoute[Tree_Models_ViewModel4_Count]
         {
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel4),
@@ -54,5 +52,7 @@ namespace Tree.Models
                 static s => s.Length == 3 && global::System.MemoryExtensions.Equals(s[0], "VM4", global::System.StringComparison.OrdinalIgnoreCase) && global::System.MemoryExtensions.Equals(s[1], "Span", global::System.StringComparison.OrdinalIgnoreCase) && global::Tree.Models.SpanId.TryParse(s[2], global::System.Globalization.CultureInfo.InvariantCulture, out _),
                 static async i => (object)(await global::Tree.Models.ViewModel4.LoadSpanId(global::Tree.Models.SpanId.Parse(i.Segments[2], global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false))),
         };
+
+        private const int Tree_Models_ViewModel4_Count = 3;
     }
 }
