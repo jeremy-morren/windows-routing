@@ -115,10 +115,11 @@ public class IncrementalGenerationTests
     [Fact]
     public void NewRouteOnlyRewritesItsTypesFile()
     {
+        //ViewModel1 already has several routes
         var (_, second) = RunTwice(new RoutingGenerator(), c =>
         {
             var tree = c.SyntaxTrees.Single();
-            var edited = tree.GetText().ToString().Replace("[LoaderRoute(\"VM2\")]", "[LoaderRoute(\"VM2\")][LoaderRoute(\"VM2/Other\")]");
+            var edited = tree.GetText().ToString().Replace("[LoaderRoute(\"VM1/{id}\")]", "[LoaderRoute(\"VM1/{id}\")][LoaderRoute(\"VM1/Other/{id}\")]");
             return c.ReplaceSyntaxTree(tree, tree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(edited)));
         });
 
@@ -129,9 +130,30 @@ public class IncrementalGenerationTests
         steps[TrackingNames.RoutingTypeSource].SelectMany(s => s.Outputs)
             .Where(o => o.Reason == IncrementalStepRunReason.Modified)
             .Select(o => ((RouteTypeSourceModel)o.Value).ViewModelType)
-            .ShouldBe(["global::Tree.Models.ViewModel2"]);
-        second.GeneratedTrees.Single(t => t.FilePath.Contains("ViewModel2")).ToString()
-            .ShouldContain("private const int Tree_Models_ViewModel2_Count = 2;");
+            .ShouldBe(["global::Tree.Models.ViewModel1"]);
+        second.GeneratedTrees.Single(t => t.FilePath.Contains("ViewModel1")).ToString()
+            .ShouldContain("private const int Tree_Models_ViewModel1_Count = 3;");
+    }
+
+    [Fact]
+    public void SecondRouteOnATypeRewritesTheContextsFile()
+    {
+        //ViewModel2 has a single route, so its method returns the route and the context adds it with Add:
+        //with a second, it returns an array, added with AddRange
+        var (first, second) = RunTwice(new RoutingGenerator(), c =>
+        {
+            var tree = c.SyntaxTrees.Single();
+            var edited = tree.GetText().ToString().Replace("[LoaderRoute(\"VM2\")]", "[LoaderRoute(\"VM2\")][LoaderRoute(\"VM2/Other\")]");
+            return c.ReplaceSyntaxTree(tree, tree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(edited)));
+        });
+
+        static string Context(GeneratorDriverRunResult r) =>
+            r.GeneratedTrees.Single(t => t.FilePath.EndsWith("TreeRoutes.WindowsRouting.g.cs")).ToString();
+        Context(first).ShouldContain("routes.Add(Tree_Models_ViewModel2());");
+        Context(second).ShouldContain("routes.AddRange(Tree_Models_ViewModel2());");
+
+        second.Results.Single().TrackedSteps[TrackingNames.RoutingContextSource].SelectMany(s => s.Outputs)
+            .ShouldAllBe(o => o.Reason == IncrementalStepRunReason.Modified);
     }
 
     [Fact]

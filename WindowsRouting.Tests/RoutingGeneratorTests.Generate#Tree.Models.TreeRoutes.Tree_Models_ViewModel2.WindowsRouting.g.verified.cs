@@ -16,24 +16,21 @@ namespace Tree.Models
     partial class TreeRoutes
     {
         /// <summary>
-        /// The routes to <see cref="global::Tree.Models.ViewModel2"/>
+        /// The route to <see cref="global::Tree.Models.ViewModel2"/>
         /// </summary>
         [global::System.Diagnostics.DebuggerStepThroughAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] Tree_Models_ViewModel2() => new global::WindowsRouting.IWindowsRoute[Tree_Models_ViewModel2_Count]
-        {
-            new global::WindowsRouting.WindowsRoute(
-                typeof(global::Tree.Models.ViewModel2),
-                "VM2",
-                "CreateFromRoute",
-                new global::System.Type[] { typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel4), typeof(global::System.Threading.CancellationToken) },
-                new global::System.Type[] { typeof(global::Tree.Models.ViewModel3) },
-                new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal },
-                static s => s.Length == 1 && global::System.MemoryExtensions.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),
-                static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel2.CreateFromRoute(i.GetArgument<global::Tree.Models.ViewModel3>("vm"), i.GetRequiredService<global::Tree.Models.ViewModel4>(), i.CancellationToken))),
-        };
+        private static global::WindowsRouting.IWindowsRoute Tree_Models_ViewModel2() => new global::WindowsRouting.WindowsRoute(
+            typeof(global::Tree.Models.ViewModel2),
+            "VM2",
+            "CreateFromRoute",
+            new global::System.Type[] { typeof(global::Tree.Models.ViewModel3), typeof(global::Tree.Models.ViewModel4), typeof(global::System.Threading.CancellationToken) },
+            new global::System.Type[] { typeof(global::Tree.Models.ViewModel3) },
+            new global::WindowsRouting.RouteSegmentKind[] { global::WindowsRouting.RouteSegmentKind.Literal },
+            static s => s.Length == 1 && global::System.MemoryExtensions.Equals(s[0], "VM2", global::System.StringComparison.OrdinalIgnoreCase),
+            static i => global::System.Threading.Tasks.Task.FromResult<object>(global::Tree.Models.ViewModel2.CreateFromRoute(i.GetArgument<global::Tree.Models.ViewModel3>("vm"), i.GetRequiredService<global::Tree.Models.ViewModel4>(), i.CancellationToken)));
 
         private const int Tree_Models_ViewModel2_Count = 1;
     }

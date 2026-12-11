@@ -55,8 +55,8 @@ internal sealed class RoutingContextWriter
         using (_writer.Block($"private static global::System.Collections.Generic.List<{IRoute}> {model.Members.CreateRoutes}()"))
         {
             _writer.WriteLine($"var routes = new global::System.Collections.Generic.List<{IRoute}>(capacity: {model.Members.RouteCount});");
-            foreach (var method in model.Methods)
-                _writer.WriteLine($"routes.AddRange({method}());");
+            foreach (var type in model.Types)
+                _writer.WriteLine(type.Single ? $"routes.Add({type.Method}());" : $"routes.AddRange({type.Method}());");
             _writer.WriteLine("return routes;");
         }
         _writer.WriteLine();
@@ -66,7 +66,7 @@ internal sealed class RoutingContextWriter
 
         //The number of routes: a constant, summed by the compiler from each type's count. This file names the
         //types' constants rather than holding their values, so it is not rewritten when a route is added to a type.
-        if (model.Methods.Count == 0)
+        if (model.Types.Count == 0)
         {
             _writer.WriteLine($"private const int {model.Members.RouteCount} = 0;");
         }
@@ -74,10 +74,10 @@ internal sealed class RoutingContextWriter
         {
             using (_writer.Indent($"private const int {model.Members.RouteCount} ="))
             {
-                for (var i = 0; i < model.Methods.Count; i++)
+                for (var i = 0; i < model.Types.Count; i++)
                 {
-                    var end = i == model.Methods.Count - 1 ? ";" : " +";
-                    _writer.WriteLine($"{CountConstant(model.Methods[i])}{end}");
+                    var end = i == model.Types.Count - 1 ? ";" : " +";
+                    _writer.WriteLine($"{CountConstant(model.Types[i].Method)}{end}");
                 }
             }
         }
@@ -99,17 +99,28 @@ internal sealed class RoutingContextWriter
 
         var count = CountConstant(model.Method);
         _writer.WriteLine("/// <summary>");
-        _writer.WriteLine($"/// The routes to <see cref=\"{model.ViewModelType}\"/>");
+        _writer.WriteLine(model.Single
+            ? $"/// The route to <see cref=\"{model.ViewModelType}\"/>"
+            : $"/// The routes to <see cref=\"{model.ViewModelType}\"/>");
         _writer.WriteLine("/// </summary>");
         _writer.WriteAttributes();
-        using (_writer.Block($"private static {IRoute}[] {model.Method}() => new {IRoute}[{count}]", close: "};"))
+        if (model.Single)
         {
-            foreach (var route in model.Routes)
-                WriteRoute(route);
+            //The usual case: the route itself, with no array
+            WriteRoute(model.Routes[0], $"private static {IRoute} {model.Method}() => new {Route}(", ");");
+        }
+        else
+        {
+            using (_writer.Block($"private static {IRoute}[] {model.Method}() => new {IRoute}[{count}]", close: "};"))
+            {
+                foreach (var route in model.Routes)
+                    WriteRoute(route, $"new {Route}(", "),");
+            }
         }
         _writer.WriteLine();
 
-        //The array is declared at this size, so the compiler checks the count matches the routes
+        //The context sums the types' counts for the capacity of its list. An array is declared at this size,
+        //so the compiler checks the count matches the routes.
         _writer.WriteLine($"private const int {count} = {model.Routes.Count};");
 
         _writer.CloseAll();
@@ -131,9 +142,12 @@ internal sealed class RoutingContextWriter
         _writer.OpenBlock($"partial class {context.Name}{baseList}");
     }
 
-    private void WriteRoute(RouteModel route)
+    /// <param name="route">The route</param>
+    /// <param name="header">The line that opens the constructor call</param>
+    /// <param name="end">What follows the last argument</param>
+    private void WriteRoute(RouteModel route, string header, string end)
     {
-        using var _ = _writer.Indent($"new {Route}(");
+        using var _ = _writer.Indent(header);
         _writer.WriteLine($"typeof({route.ViewModelType}),");
         _writer.WriteLine($"{route.Template.ToStringLiteral()},");
         _writer.WriteLine($"{route.MemberName.ToStringLiteral()},");
@@ -141,7 +155,7 @@ internal sealed class RoutingContextWriter
         _writer.WriteLine($"{TypeArray(route.ArgumentTypes)},");
         _writer.WriteLine($"{SegmentKinds(route)},");
         _writer.WriteLine($"{Matches(route)},");
-        _writer.WriteLine($"{Create(route)}),");
+        _writer.WriteLine($"{Create(route)}{end}");
     }
 
     private static string TypeArray(IReadOnlyList<string> types) =>

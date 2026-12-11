@@ -55,7 +55,7 @@ internal static class RoutingModelBuilder
         var contextMembers = ContextMemberNames.For(context);
         var types = GetTypes(context, contextMembers, routes);
         return new RoutingModel(
-            new RoutingContextSourceModel(context, contextMembers, types.Select(t => t.Method).ToEquatableArray()),
+            new RoutingContextSourceModel(context, contextMembers, types.Select(t => new RouteTypeReference(t.Method, t.Single)).ToEquatableArray()),
             types.ToEquatableArray(),
             diagnostics.ToEquatableArray());
     }

@@ -25,7 +25,7 @@ namespace Tree.Models
         {
             var routes = new global::System.Collections.Generic.List<global::WindowsRouting.IWindowsRoute>(capacity: RouteCount);
             routes.AddRange(Tree_Models_ViewModel1());
-            routes.AddRange(Tree_Models_ViewModel2());
+            routes.Add(Tree_Models_ViewModel2());
             routes.AddRange(Tree_Models_ViewModel3());
             routes.AddRange(Tree_Models_ViewModel4());
             routes.AddRange(Tree_Models_ViewModel5());

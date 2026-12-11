@@ -43,10 +43,21 @@ internal sealed record RoutingModel(
 
 /// <summary>
 /// The context's own file, which implements <c>IWindowsRoutingContext</c> by calling each type's route method.
+/// Knows of each type only its method, and whether it creates a single route (so the file is rewritten when a type
+/// goes from one route to several), not the routes themselves.
 /// Holds only the method names, so it is rewritten when a view model type gains or loses its routes,
 /// not when a route changes.
 /// </summary>
-internal sealed record RoutingContextSourceModel(ContextModel Context, ContextMemberNames Members, EquatableArray<string> Methods);
+internal sealed record RoutingContextSourceModel(ContextModel Context, ContextMemberNames Members, EquatableArray<RouteTypeReference> Types);
+
+/// <summary>
+/// A view model type's route method, as the context calls it
+/// </summary>
+/// <param name="Method">The context method that creates the type's routes</param>
+/// <param name="Single">
+/// Whether the type has a single route (the usual case): its method then returns the route, not an array
+/// </param>
+internal sealed record RouteTypeReference(string Method, bool Single);
 
 /// <summary>
 /// The names of the members the generator adds to the context class itself
@@ -84,7 +95,13 @@ internal sealed record RouteTypeSourceModel(
     string ViewModelType,
     string Method,
     string HintName,
-    EquatableArray<RouteModel> Routes);
+    EquatableArray<RouteModel> Routes)
+{
+    /// <summary>
+    /// Whether the type has a single route: its method then returns the route, not an array
+    /// </summary>
+    public bool Single => Routes.Count == 1;
+}
 
 internal sealed record RouteModel(
     string Template,
