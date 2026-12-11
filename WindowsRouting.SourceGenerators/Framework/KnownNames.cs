@@ -11,6 +11,8 @@ internal static class KnownNames
     public const string WindowsRoutingContextAttribute = "WindowsRouting.WindowsRoutingContextAttribute";
     public const string ReactiveFactoryAttribute = "WindowsRouting.ReactiveFactoryAttribute";
 
+    public const string ReactiveFactoryAttributeName = "ReactiveFactoryAttribute";
+    public const string LoaderRouteAttributeName = "LoaderRouteAttribute";
     public const string FromServicesAttribute = "FromServicesAttribute";
     public const string FromParametersAttribute = "FromParametersAttribute";
     public const string FromLoaderQueryAttribute = "FromLoaderQueryAttribute";

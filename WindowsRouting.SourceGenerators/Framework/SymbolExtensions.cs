@@ -20,15 +20,37 @@ internal static class SymbolExtensions
     {
         foreach (var a in symbol.GetAttributes())
         {
-            if (a.AttributeClass is { } c && c.Name == name && c.ContainingNamespace is
-                {
-                    Name: KnownNames.Namespace,
-                    ContainingNamespace.IsGlobalNamespace: true
-                })
+            if (a.IsWindowsRoutingAttribute(name))
                 return a;
         }
         return null;
     }
+
+    /// <summary>
+    /// Checks the attribute is the one named <paramref name="name"/> in the WindowsRouting namespace:
+    /// a same-named attribute from another library is not ours
+    /// </summary>
+    public static bool IsWindowsRoutingAttribute(this AttributeData attribute, string name) =>
+        attribute.AttributeClass is { } c
+        && c.Name == name
+        && c.ContainingNamespace is { Name: KnownNames.Namespace, ContainingNamespace.IsGlobalNamespace: true };
+
+    /// <summary>
+    /// Where to report a diagnostic for the symbol: its first location in source
+    /// </summary>
+    public static Location GetLocation(this ISymbol symbol) =>
+        symbol.Locations.FirstOrDefault(l => l.IsInSource) ?? symbol.Locations.FirstOrDefault() ?? Location.None;
+
+    /// <summary>
+    /// Whether the type is annotated as nullable (<c>T?</c>)
+    /// </summary>
+    public static bool IsNullable(this ITypeSymbol type) => type.NullableAnnotation == NullableAnnotation.Annotated;
+
+    /// <summary>
+    /// Whether the symbol is declared public or internal, i.e. accessible within its assembly if its containing types are
+    /// </summary>
+    public static bool IsPublicOrInternal(this ISymbol symbol) =>
+        symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
 
     public static bool IsCancellationToken(this ITypeSymbol type) =>
         type is

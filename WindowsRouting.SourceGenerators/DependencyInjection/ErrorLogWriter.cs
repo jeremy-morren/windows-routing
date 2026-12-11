@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using WindowsRouting.SourceGenerators.Diagnostics;
-using WindowsRouting.SourceGenerators.Symbols;
+using WindowsRouting.SourceGenerators.Framework;
 
 namespace WindowsRouting.SourceGenerators.DependencyInjection;
 
@@ -13,30 +13,30 @@ internal class ErrorLogWriter
 
     public ErrorLogWriter(List<DiagnosticInfo> diagnostics) => _diagnostics = diagnostics;
 
-    private void Report(DiagnosticDescriptor descriptor, Location location, params object?[] args) =>
-        _diagnostics.Add(DiagnosticInfo.Create(descriptor, LocationInfo.From(location), args));
+    private void Report(DiagnosticDescriptor descriptor, ISymbol location, params object?[] args) =>
+        _diagnostics.Add(DiagnosticInfo.Create(descriptor, LocationInfo.From(location.GetLocation()), args));
 
-    public void FatalFactoryGenerationError(IType factory, Exception e) =>
-        Report(Descriptors.FactoryGenerationFailed, factory.Location, factory, $"{e.GetType()}: {e.Message}");
+    public void FatalFactoryGenerationError(ITypeSymbol factory, Exception e) =>
+        Report(Descriptors.FactoryGenerationFailed, factory, factory, $"{e.GetType()}: {e.Message}");
 
-    public void FactoryIsNotPartial(IType factory) =>
-        Report(Descriptors.FactoryNotPartial, factory.Location, factory);
+    public void FactoryIsNotPartial(ITypeSymbol factory) =>
+        Report(Descriptors.FactoryNotPartial, factory, factory);
 
-    public void FactoryIsGenericType(IType factory) =>
-        Report(Descriptors.FactoryGeneric, factory.Location, factory);
+    public void FactoryIsGenericType(ITypeSymbol factory) =>
+        Report(Descriptors.FactoryGeneric, factory, factory);
 
-    public void DuplicateViewModel(IType factory, IType viewModel) =>
-        Report(Descriptors.DuplicateViewModel, factory.Location, factory, viewModel);
+    public void DuplicateViewModel(ITypeSymbol factory, ITypeSymbol viewModel) =>
+        Report(Descriptors.DuplicateViewModel, factory, factory, viewModel);
 
-    public void ViewModelNotReferenceType(IType factory, IType viewModel) =>
-        Report(Descriptors.ViewModelNotReferenceType, factory.Location, factory, viewModel);
+    public void ViewModelNotReferenceType(ITypeSymbol factory, ITypeSymbol viewModel) =>
+        Report(Descriptors.ViewModelNotReferenceType, factory, factory, viewModel);
 
-    public void ViewModelIsAbstract(IType factory, IType viewModel) =>
-        Report(Descriptors.ViewModelAbstract, factory.Location, factory, viewModel);
+    public void ViewModelIsAbstract(ITypeSymbol factory, ITypeSymbol viewModel) =>
+        Report(Descriptors.ViewModelAbstract, factory, factory, viewModel);
 
-    public void MultipleConstructorsDefined(IType factory, IType viewModel) =>
-        Report(Descriptors.MultipleConstructors, viewModel.Location, viewModel, factory);
+    public void MultipleConstructorsDefined(ITypeSymbol factory, ITypeSymbol viewModel) =>
+        Report(Descriptors.MultipleConstructors, viewModel, viewModel, factory);
 
-    public void IncorrectLoaderSignature(IMethod method) =>
-        Report(Descriptors.IncorrectLoaderSignature, method.Location, method);
+    public void IncorrectLoaderSignature(IMethodSymbol method) =>
+        Report(Descriptors.IncorrectLoaderSignature, method, method);
 }

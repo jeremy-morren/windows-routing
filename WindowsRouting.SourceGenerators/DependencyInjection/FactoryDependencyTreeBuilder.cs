@@ -1,13 +1,12 @@
-﻿using WindowsRouting.SourceGenerators.DependencyInjection.Models;
+﻿using Microsoft.CodeAnalysis;
+using WindowsRouting.SourceGenerators.DependencyInjection.Models;
 using WindowsRouting.SourceGenerators.Framework;
-using WindowsRouting.SourceGenerators.Symbols;
 
 // ReSharper disable LoopCanBeConvertedToQuery
 // ReSharper disable InvertIf
 // ReSharper disable MemberCanBeMadeStatic.Global
 
 namespace WindowsRouting.SourceGenerators.DependencyInjection;
-
 
 internal class FactoryDependencyTreeBuilder
 {
@@ -18,11 +17,14 @@ internal class FactoryDependencyTreeBuilder
         _log = log;
     }
 
-    public bool Build(IType factory, out FactoryDependencyTree tree)
+    /// <param name="factory">The factory type</param>
+    /// <param name="isPartial">Whether the factory is declared <c>partial</c></param>
+    /// <param name="tree">The factory's view models and services</param>
+    public bool Build(INamedTypeSymbol factory, bool isPartial, out FactoryDependencyTree tree)
     {
         tree = null!;
         
-        if (!factory.IsPartial)
+        if (!isPartial)
         {
             _log.FactoryIsNotPartial(factory);
             return false;
@@ -34,11 +36,16 @@ internal class FactoryDependencyTreeBuilder
             return false;
         }
 
-        var viewModels = new List<(ViewModel ViewModel, List<IType> Services)>();
+        var viewModels = new List<(ViewModel ViewModel, List<ITypeSymbol> Services)>();
 
-        var attributes = factory.Attributes.Where(AttributeHelpers.IsReactiveFactoryAttribute).ToArray();
+        var viewModelTypes = factory.GetAttributes()
+            .Where(a => a.IsWindowsRoutingAttribute(KnownNames.ReactiveFactoryAttributeName))
+            .Select(a => a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is ITypeSymbol type
+                ? type
+                : throw new ArgumentException($"Invalid attribute parameter: {a}"))
+            .ToArray();
 
-        var duplicates = attributes.Duplicates(a => a.TypeParameter).ToList();
+        var duplicates = viewModelTypes.Duplicates<ITypeSymbol, ITypeSymbol>(t => t, SymbolEqualityComparer.Default).ToList();
 
         if (duplicates.Count > 0)
         {
@@ -49,9 +56,8 @@ internal class FactoryDependencyTreeBuilder
 
         //TODO: Error on different types with same name
         
-        foreach (var attribute in attributes)
+        foreach (var vmType in viewModelTypes)
         {
-            var vmType = attribute.TypeParameter;
             if (!vmType.IsReferenceType)
             {
                 _log.ViewModelNotReferenceType(factory, vmType);
@@ -70,24 +76,23 @@ internal class FactoryDependencyTreeBuilder
                 var vm = new ConstructorViewModel()
                 {
                     Type = vmType,
-                    MethodParams = GetMethodParameters(factory, constructor.Parameters.ToList(), out var services),
+                    MethodParams = GetMethodParameters(factory, constructor.Parameters, out var services),
                     Constructor = constructor
                 };
                 viewModels.Add((vm, services));
             }
 
             //Add Load methods
-            foreach (var method in vmType.Methods)
+            foreach (var method in vmType.GetMembers().OfType<IMethodSymbol>())
             {
-                if (!method.IsPublic 
+                if (method.MethodKind != MethodKind.Ordinary
+                    || !method.IsPublicOrInternal()
                     || !method.IsStatic 
                     || !method.Name.StartsWith("Load")
                     // Ignore methods with [LoaderRoute] attribute
-                    || method.Attributes.Any(AttributeHelpers.IsLoaderRouteAttribute))
+                    || method.HasWindowsRoutingAttribute(KnownNames.LoaderRouteAttributeName))
                     continue;
-                if (method.ReturnType == null 
-                    || !method.ReturnType.IsTask(out var arg) 
-                    || !arg.Equals(vmType))
+                if (!method.ReturnType.IsTaskOf(vmType))
                 {
                     _log.IncorrectLoaderSignature(method);
                     continue;
@@ -96,7 +101,7 @@ internal class FactoryDependencyTreeBuilder
                 {
                     Type = vmType,
                     Method = method,
-                    MethodParams = GetMethodParameters(factory, method.Parameters.ToList(), out var loaderServices),
+                    MethodParams = GetMethodParameters(factory, method.Parameters, out var loaderServices),
                 };
                 viewModels.Add((loader, loaderServices));
             }
@@ -106,17 +111,20 @@ internal class FactoryDependencyTreeBuilder
         {
             FactoryType = factory,
             ViewModels = viewModels.Select(f => f.ViewModel).ToList(),
-            Services = viewModels.SelectMany(f => f.Services).Distinct().ToList(),
+            Services = viewModels.SelectMany(f => f.Services).Distinct<ITypeSymbol>(SymbolEqualityComparer.Default).ToList(),
         };
         return true;
     }
 
-    private bool GetConstructor(IType factory, IType viewModel, out IConstructor constructor)
+    private bool GetConstructor(ITypeSymbol factory, ITypeSymbol viewModel, out IMethodSymbol constructor)
     {
         //TODO: Support [ActivatorUtilitiesConstructor] attribute
         
         constructor = null!;
-        var constructors = viewModel.Constructors.Where(c => c.IsPublic).ToList();
+        var constructors = viewModel.GetMembers()
+            .OfType<IMethodSymbol>()
+            .Where(c => c.MethodKind == MethodKind.Constructor && c.IsPublicOrInternal())
+            .ToList();
         switch (constructors.Count)
         {
             case 1:
@@ -134,18 +142,21 @@ internal class FactoryDependencyTreeBuilder
     /// Splits a constructor or loader's parameters into the services the factory injects
     /// (<c>[FromServices]</c>) and the factory method's parameters
     /// </summary>
-    private static IParameter[] GetMethodParameters(IType factory, List<IParameter> parameters, out List<IType> services)
+    private static IParameterSymbol[] GetMethodParameters(
+        ITypeSymbol factory,
+        IReadOnlyList<IParameterSymbol> parameters,
+        out List<ITypeSymbol> services)
     {
         //TODO: check services are reference types
         services = parameters
-            .Where(AttributeHelpers.HasFromServicesAttribute)
+            .Where(p => p.HasWindowsRoutingAttribute(KnownNames.FromServicesAttribute))
             .Select(p => p.Type)
             .ToList();
 
         //The factory itself is passed as 'this', and the cancellation token as 'ct'
         return parameters
-            .Where(p => !AttributeHelpers.HasFromServicesAttribute(p)
-                        && !p.Type.Equals(factory)
+            .Where(p => !p.HasWindowsRoutingAttribute(KnownNames.FromServicesAttribute)
+                        && !SymbolEqualityComparer.Default.Equals(p.Type, factory)
                         && !p.Type.IsCancellationToken())
             .ToArray();
     }

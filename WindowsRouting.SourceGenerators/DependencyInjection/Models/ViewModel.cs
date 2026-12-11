@@ -1,4 +1,4 @@
-﻿using WindowsRouting.SourceGenerators.Symbols;
+﻿using Microsoft.CodeAnalysis;
 
 namespace WindowsRouting.SourceGenerators.DependencyInjection.Models;
 
@@ -7,12 +7,12 @@ internal abstract class ViewModel
     /// <summary>
     /// The view model type
     /// </summary>
-    public required IType Type { get; init; }
+    public required ITypeSymbol Type { get; init; }
 
     /// <summary>
-    /// The method parameters (i.e. not services or shared state)
+    /// The factory method's parameters (i.e. not services, the factory itself or the cancellation token)
     /// </summary>
-    public required IParameter[] MethodParams { get; init; }
+    public required IParameterSymbol[] MethodParams { get; init; }
 }
 
 internal class ConstructorViewModel : ViewModel
@@ -20,5 +20,5 @@ internal class ConstructorViewModel : ViewModel
     /// <summary>
     /// The constructor to use
     /// </summary>
-    public required IConstructor Constructor { get; init; }
+    public required IMethodSymbol Constructor { get; init; }
 }

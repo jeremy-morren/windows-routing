@@ -1,6 +1,6 @@
+using Microsoft.CodeAnalysis;
 using WindowsRouting.SourceGenerators.DependencyInjection.Models;
 using WindowsRouting.SourceGenerators.Framework;
-using WindowsRouting.SourceGenerators.Symbols;
 
 namespace WindowsRouting.SourceGenerators.DependencyInjection;
 
@@ -12,8 +12,9 @@ internal static class FactoryModelBuilder
     public static FactoryModel Create(FactoryDependencyTree tree)
     {
         //Map of services to field names
-        var services = Enumerable.Range(0, tree.Services.Count)
-            .ToDictionary(i => tree.Services[i], i => $"this._service{i}");
+        var services = new Dictionary<ITypeSymbol, string>(tree.Services.Count, SymbolEqualityComparer.Default);
+        for (var i = 0; i < tree.Services.Count; i++)
+            services.Add(tree.Services[i], $"this._service{i}");
 
         var typeNames = new List<string>();
         for (var t = tree.FactoryType; t != null; t = t.ContainingType)
@@ -24,8 +25,8 @@ internal static class FactoryModelBuilder
             var parameters = vm.MethodParams
                 .Select(p =>
                 {
-                    var nullable = p.Type is { IsNullable: true, IsReferenceType: true } ? "?" : null;
-                    return $"{p.Type.CSharpName}{nullable} {p.Name}";
+                    var nullable = p.Type is { IsReferenceType: true } && p.Type.IsNullable() ? "?" : null;
+                    return $"{p.Type.ToFullyQualifiedName()}{nullable} {p.Name}";
                 })
                 .ToEquatableArray();
 
@@ -40,29 +41,31 @@ internal static class FactoryModelBuilder
                 .Select(p => Argument(tree, p, services))
                 .ToEquatableArray();
 
-            return new FactoryMethodModel(loader, vm.Type.CSharpName, vm.Type.Name, parameters, arguments);
+            return new FactoryMethodModel(loader, vm.Type.ToFullyQualifiedName(), vm.Type.Name, parameters, arguments);
         });
 
         return new FactoryModel(
-            $"{tree.FactoryType.FullName}.g.cs",
-            tree.FactoryType.IsInGlobalNamespace ? null : tree.FactoryType.Namespace,
+            $"{tree.FactoryType.ToDisplayString()}.g.cs",
+            tree.FactoryType.ContainingNamespace is null or { IsGlobalNamespace: true }
+                ? null
+                : tree.FactoryType.ContainingNamespace.ToDisplayString(),
             typeNames.ToEquatableArray(),
-            tree.Services.Select(s => s.CSharpName).ToEquatableArray(),
+            tree.Services.Select(s => s.ToFullyQualifiedName()).ToEquatableArray(),
             methods.ToEquatableArray());
     }
 
     private static string Argument(FactoryDependencyTree tree,
-        IParameter param,
-        Dictionary<IType, string> services)
+        IParameterSymbol param,
+        Dictionary<ITypeSymbol, string> services)
     {
         //If is wrapping factory type, then use 'this'
-        if (param.Type.Equals(tree.FactoryType))
+        if (SymbolEqualityComparer.Default.Equals(param.Type, tree.FactoryType))
             return "this";
 
         if (param.Type.IsCancellationToken())
             return "ct";
 
-        if (AttributeHelpers.HasFromServicesAttribute(param))
+        if (param.HasWindowsRoutingAttribute(KnownNames.FromServicesAttribute))
             return services[param.Type];
 
         //Comes from method parameter

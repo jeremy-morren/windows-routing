@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WindowsRouting.SourceGenerators.DependencyInjection.Models;
 using WindowsRouting.SourceGenerators.Diagnostics;
 using WindowsRouting.SourceGenerators.Framework;
-using WindowsRouting.SourceGenerators.Symbols;
 
 namespace WindowsRouting.SourceGenerators.DependencyInjection;
 
@@ -62,18 +61,17 @@ public sealed class ReactiveFactoryGenerator : IIncrementalGenerator
         if (first != null && (first.SyntaxTree != context.TargetNode.SyntaxTree || !context.TargetNode.Span.Contains(first.Span)))
             return FactoryResult.None;
 
-        var factory = new TypeSymbol(symbol, ((TypeDeclarationSyntax)context.TargetNode).IsPartial());
         var diagnostics = new List<DiagnosticInfo>();
         var log = new ErrorLogWriter(diagnostics);
         FactoryModel? model = null;
         try
         {
-            if (new FactoryDependencyTreeBuilder(log).Build(factory, out var tree))
+            if (new FactoryDependencyTreeBuilder(log).Build(symbol, ((TypeDeclarationSyntax)context.TargetNode).IsPartial(), out var tree))
                 model = FactoryModelBuilder.Create(tree);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.FatalFactoryGenerationError(factory, e);
+            log.FatalFactoryGenerationError(symbol, e);
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new FactoryResult(model, diagnostics.ToEquatableArray());
