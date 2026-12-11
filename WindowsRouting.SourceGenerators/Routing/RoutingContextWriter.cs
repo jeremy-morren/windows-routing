@@ -19,6 +19,7 @@ internal sealed class RoutingContextWriter
     private const string NumberStyles = "global::System.Globalization.NumberStyles";
     private const string RoutesField = "__WindowsRouting_Routes";
     private const string CreateRoutesMethod = "__WindowsRouting_CreateRoutes";
+    private const string RouteCountConstant = "__WindowsRouting_RouteCount";
 
     private readonly IndentedWriter _writer = new();
 
@@ -54,28 +55,32 @@ internal sealed class RoutingContextWriter
         _writer.WriteLine($"private static readonly global::System.Collections.Generic.IReadOnlyList<{IRoute}> {RoutesField} = {CreateRoutesMethod}();");
         _writer.WriteLine();
 
+        //The number of routes: a constant, summed by the compiler from each type's count. This file names the
+        //types' constants rather than holding their values, so it is not rewritten when a route is added to a type.
+        if (model.Methods.Count == 0)
+        {
+            _writer.WriteLine($"private const int {RouteCountConstant} = 0;");
+        }
+        else
+        {
+            using (_writer.Indent($"private const int {RouteCountConstant} ="))
+            {
+                for (var i = 0; i < model.Methods.Count; i++)
+                {
+                    var count = CountConstant(model.Methods[i]);
+                    var end = i == model.Methods.Count - 1 ? ";" : null;
+                    _writer.WriteLine(i == 0 ? $"{count}{end}" : $"+ {count}{end}");
+                }
+            }
+        }
+        _writer.WriteLine();
+
         using (_writer.Block($"private static global::System.Collections.Generic.List<{IRoute}> {CreateRoutesMethod}()"))
         {
-            if (model.Methods.Count == 0)
-            {
-                _writer.WriteLine($"return new global::System.Collections.Generic.List<{IRoute}>(0);");
-            }
-            else
-            {
-                //Each type's routes first, so the list is allocated at its final size. The counts are not known here:
-                //this file only lists the types, so that it is not rewritten when a route is added to one
-                for (var i = 0; i < model.Methods.Count; i++)
-                    _writer.WriteLine($"var routes{i} = {model.Methods[i]}();");
-                using (_writer.Indent($"var routes = new global::System.Collections.Generic.List<{IRoute}>("))
-                {
-                    for (var i = 0; i < model.Methods.Count; i++)
-                        _writer.WriteLine(i == 0 ? $"routes{i}.Length" : $"+ routes{i}.Length");
-                }
-                _writer.WriteLine(");");
-                for (var i = 0; i < model.Methods.Count; i++)
-                    _writer.WriteLine($"routes.AddRange(routes{i});");
-                _writer.WriteLine("return routes;");
-            }
+            _writer.WriteLine($"var routes = new global::System.Collections.Generic.List<{IRoute}>(capacity: {RouteCountConstant});");
+            foreach (var method in model.Methods)
+                _writer.WriteLine($"routes.AddRange({method}());");
+            _writer.WriteLine("return routes;");
         }
         _writer.WriteLine();
 
@@ -96,11 +101,16 @@ internal sealed class RoutingContextWriter
         //The class attributes are written once, in the context's own file: here they would be duplicates
         WriteContextDeclaration(model.Context, null, attributes: false);
 
+        //The array is declared at this size, so the compiler checks the count matches the routes
+        var count = CountConstant(model.Method);
+        _writer.WriteLine($"private const int {count} = {model.Routes.Count};");
+        _writer.WriteLine();
+
         _writer.WriteLine("/// <summary>");
         _writer.WriteLine($"/// The routes to <see cref=\"{model.ViewModelType}\"/>");
         _writer.WriteLine("/// </summary>");
         _writer.WriteAttributes();
-        using (_writer.Block($"private static {IRoute}[] {model.Method}() => new {IRoute}[]", close: "};"))
+        using (_writer.Block($"private static {IRoute}[] {model.Method}() => new {IRoute}[{count}]", close: "};"))
         {
             foreach (var route in model.Routes)
                 WriteRoute(route);
@@ -108,6 +118,11 @@ internal sealed class RoutingContextWriter
 
         _writer.CloseAll();
     }
+
+    /// <summary>
+    /// The constant holding the number of routes a type's route method creates
+    /// </summary>
+    private static string CountConstant(string method) => $"{method}_Count";
 
     /// <summary>
     /// Opens the namespace and the context class, closed by <see cref="IndentedWriter.CloseAll"/>

@@ -113,6 +113,28 @@ public class IncrementalGenerationTests
     }
 
     [Fact]
+    public void NewRouteOnlyRewritesItsTypesFile()
+    {
+        var (_, second) = RunTwice(new RoutingGenerator(), c =>
+        {
+            var tree = c.SyntaxTrees.Single();
+            var edited = tree.GetText().ToString().Replace("[LoaderRoute(\"VM2\")]", "[LoaderRoute(\"VM2\")][LoaderRoute(\"VM2/Other\")]");
+            return c.ReplaceSyntaxTree(tree, tree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(edited)));
+        });
+
+        var steps = second.Results.Single().TrackedSteps;
+        //The context's file sums the types' count constants, so does not hold the counts themselves
+        steps[TrackingNames.RoutingContextSource].SelectMany(s => s.Outputs)
+            .ShouldAllBe(o => o.Reason == IncrementalStepRunReason.Unchanged);
+        steps[TrackingNames.RoutingTypeSource].SelectMany(s => s.Outputs)
+            .Where(o => o.Reason == IncrementalStepRunReason.Modified)
+            .Select(o => ((RouteTypeSourceModel)o.Value).ViewModelType)
+            .ShouldBe(["global::Tree.Models.ViewModel2"]);
+        second.GeneratedTrees.Single(t => t.FilePath.Contains("ViewModel2")).ToString()
+            .ShouldContain("private const int __WindowsRouting_Tree_Models_ViewModel2_Count = 2;");
+    }
+
+    [Fact]
     public void NewViewModelTypeRewritesTheContextsFile()
     {
         var (first, second) = RunTwice(new RoutingGenerator(), c => c.AddSyntaxTrees(CSharpSyntaxTree.ParseText(

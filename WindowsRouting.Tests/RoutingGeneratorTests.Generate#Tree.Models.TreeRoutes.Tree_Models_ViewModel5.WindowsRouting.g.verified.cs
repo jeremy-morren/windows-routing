@@ -15,6 +15,8 @@ namespace Tree.Models
 {
     partial class TreeRoutes
     {
+        private const int __WindowsRouting_Tree_Models_ViewModel5_Count = 4;
+
         /// <summary>
         /// The routes to <see cref="global::Tree.Models.ViewModel5"/>
         /// </summary>
@@ -22,7 +24,7 @@ namespace Tree.Models
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
         [global::System.CodeDom.Compiler.GeneratedCodeAttribute("WindowsRouting.SourceGenerators", "1.0.0.0")]
-        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel5() => new global::WindowsRouting.IWindowsRoute[]
+        private static global::WindowsRouting.IWindowsRoute[] __WindowsRouting_Tree_Models_ViewModel5() => new global::WindowsRouting.IWindowsRoute[__WindowsRouting_Tree_Models_ViewModel5_Count]
         {
             new global::WindowsRouting.WindowsRoute(
                 typeof(global::Tree.Models.ViewModel5),

@@ -130,8 +130,9 @@ Both generators are incremental and built not to slow down typing:
 * Generated source comes from location-free models: typing inside a method body, which moves every declaration
   below it, does not rewrite the generated files. Diagnostics, which carry locations, are a separate output.
 * Each view model type's routes are generated in their own file, as a method on the routing context, so editing a
-  route rewrites only that type's file. The context's own file just calls those methods: it changes only when a
-  type gains or loses its routes.
+  route rewrites only that type's file. Each type's file also declares its number of routes as a constant; the
+  context's own file sums those constants (at compile time) for the capacity of its route list, and calls the
+  methods. So it changes only when a type gains or loses all its routes.
 
 `IncrementalGenerationTests` checks all of this for each pipeline step.
 
